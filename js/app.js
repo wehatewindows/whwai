@@ -658,11 +658,12 @@ function bulkGroup(){const ids=selectedChats().map(c=>c.id);if(!ids.length)retur
 function newGroup(){const g=createGroup();if(g){renamingGroupId=g.id;renderList()}}
 let dragChatId=null;
 function endChatDrag(){dragChatId=null;list.classList.remove("drop-ungroup");list.querySelectorAll(".drop-target").forEach(t=>t.classList.remove("drop-target"));list.querySelectorAll(".dragging").forEach(t=>t.classList.remove("dragging"))}
+let landedChatId=null;
 function dropChatInGroup(id,gid){
  const c=S.chats.find(x=>x.id===id);if(!c)return;
  if((c.g||null)===(gid||null))return;
  if(gid&&closedGroups.has(gid)){closedGroups.delete(gid);saveClosedGroups()}
- moveChats([id],gid);renderList();
+ moveChats([id],gid);landedChatId=id;renderList();landedChatId=null;
 }
 function highlightNodes(parent,text,query){
  const terms=[...new Set(normalizeSearch(query).split(/\s+/).filter(Boolean))].sort((a,b)=>b.length-a.length);
@@ -711,7 +712,7 @@ function renderList(){
    i.onblur=()=>fin(true);
    e.appendChild(i);target.appendChild(e);return;
   }
-  const on=c.id===S.cur,r=document.createElement("div");r.className="row"+(on?" on":"")+(isNew?" row-new":"");
+  const on=c.id===S.cur,r=document.createElement("div");r.className="row"+(on?" on":"")+(isNew||c.id===landedChatId?" row-new":"");
   const b=document.createElement("button");b.className="chat"+(on?" on":"");b.title=c.t;
   const ct=document.createElement("span");ct.className="ct";
   if(c.p)ct.insertAdjacentHTML("beforeend",ic(PIN,12));

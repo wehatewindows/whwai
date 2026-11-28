@@ -1699,3 +1699,17 @@ html body.vela-mode .orb{--orb-a:#7f86e6;--orb-b:#5159c2;--orb-c:#3b4596;backgro
 :root:not([data-theme="light"]) #mx,:root:not([data-theme="light"]) .mh button,:root:not([data-theme="light"]) .pre-close{color:#f2f2f2}
 :root:not([data-theme="light"]) .side button:has(>.xi){color:#f2f2f2}
 }
+
+/* School-hours button: cream pill was a bright block in dark mode. */
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]) .school-btn{background:#2e2611;border-color:#6b5520;color:#f3d98a}
+:root:not([data-theme="light"]) .school-btn:hover{background:#3d3316}
+}
+
+/* Drag and drop: outlines fade in and out, the dragged chat lifts slightly. */
+.grp-tile{outline:2px dashed transparent;outline-offset:3px;transition:border-color .3s ease,outline-color .18s ease}
+.grp-tile.drop-target{outline-color:var(--gc)}
+#list{outline:2px dashed transparent;outline-offset:4px;border-radius:14px;transition:outline-color .18s ease}
+#list.drop-ungroup{outline-color:rgba(10,132,255,.5)}
+.row.dragging{transform:scale(.98);transition:opacity .15s ease,transform .15s ease}
+@media (prefers-reduced-motion:reduce){.grp-tile,#list,.row.dragging{transition:none!important}}
