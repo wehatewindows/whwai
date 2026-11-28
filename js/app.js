@@ -510,8 +510,17 @@ window.addEventListener("resize",alignJump);
 chatEl.parentElement.appendChild(jumpBtn);
 chatEl.addEventListener("scroll",updateJump,{passive:true});
 // Draws a reply a little at a time, one frame at a time, so it stays smooth and never rebuilds the whole message on a timer.
-/* Mobile: the finished reply is rendered once, then its words fade in one by one (no re-render per frame). */
-function mobileRevealOn(){return !!(window.matchMedia&&matchMedia("(max-width:640px)").matches)&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)}
+/* The finished reply is rendered once, then its words fade in one by one (no re-render per frame). */
+function revealOn(){return !(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)}
+/* Keeps the reply bubble as tall as its revealed words, so it grows with the text instead of jumping to full size. */
+function fitRevealHeight(el,spans,shown){
+ if(!shown){el.style.overflow="hidden";el.style.maxHeight=(parseFloat(getComputedStyle(el).paddingTop)||0)+"px";return}
+ const cs=getComputedStyle(el),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0;
+ const box=el.getBoundingClientRect(),r=spans[shown-1].getBoundingClientRect();
+ let h=r.bottom-box.top+pb+6;if(cs.boxSizing!=="border-box")h-=pt+pb;
+ el.style.overflow="hidden";el.style.maxHeight=Math.ceil(h)+"px";
+}
+function clearRevealHeight(el){el.style.maxHeight="";el.style.overflow=""}
 function wrapRevealWords(root){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[],spans=[];
  while(walker.nextNode())nodes.push(walker.currentNode);
@@ -527,27 +536,28 @@ function wrapRevealWords(root){
  });
  return spans;
 }
-async function typeOutMobile(el,full,signal,isStale){
+async function typeOutReveal(el,full,signal,isStale){
  cancelAnimationFrame(jumpAnim);
  el.innerHTML=md(full);
  const spans=wrapRevealWords(el),total=spans.length;
  const dur=Math.min(1500,Math.max(400,total*12)),step=Math.max(2,Math.ceil(total/100));
- const start=performance.now();let shown=0;
+ const start=performance.now();let shown=0;fitRevealHeight(el,spans,0);
  while(shown<total){
-  if(isStale()||(signal&&signal.aborted))return false;
+  if(isStale()||(signal&&signal.aborted)){clearRevealHeight(el);return false}
   const target=Math.floor((performance.now()-start)/dur*total);
   const next=Math.min(total,Math.max(shown+1,Math.min(target,shown+step)));
   for(;shown<next;shown++)spans[shown].classList.add("tk-in");
+  fitRevealHeight(el,spans,shown);
   if(followOn||near())followBottom();
   updateJump();
   await nextFrame();
  }
- spans.forEach(sp=>sp.classList.add("tk-in"));
+ spans.forEach(sp=>sp.classList.add("tk-in"));clearRevealHeight(el);
  if(followOn){toBottom();setTimeout(()=>{if(followOn)toBottom()},260)}
  return !isStale();
 }
 async function typeOut(el,full,signal,isStale){
- if(mobileRevealOn())return typeOutMobile(el,full,signal,isStale);
+ if(revealOn())return typeOutReveal(el,full,signal,isStale);
  cancelAnimationFrame(jumpAnim);
  const tokens=full.split(/(\s+)/),dur=Math.min(1500,Math.max(400,tokens.length*6)),step=Math.max(4,Math.ceil(tokens.length/100));
  const start=performance.now();let shown=0;
