@@ -882,18 +882,12 @@ function updateModelUI(){
  availableModels.forEach(m=>{
   const b=document.createElement("button");b.type="button";b.className="mi";b.setAttribute("role","menuitemradio");b.setAttribute("aria-checked",String(m.id===id));
   const copy=document.createElement("div");
-  let alphaNote=null;
   if(m.id==="vela-1"){
    const head=document.createElement("span");head.className="alpha-head";
    const name=document.createElement("span");name.textContent=m.name;
-   const info=document.createElement("span");info.className="alpha-info";info.setAttribute("role","button");info.setAttribute("tabindex","0");info.setAttribute("aria-label","About Vela alpha testing");info.setAttribute("aria-expanded","false");info.innerHTML=ic('info',18,2);
-   alphaNote=document.createElement("span");alphaNote.className="alpha-note";alphaNote.hidden=true;alphaNote.textContent="Vela is in alpha testing and is restricted to admins only.";
-   const toggle=e=>{e.preventDefault();e.stopPropagation();const open=alphaNote.hidden;open?showEl(alphaNote):hideEl(alphaNote);info.setAttribute("aria-expanded",String(open))};
-   info.onclick=toggle;info.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")toggle(e)};
-   head.append(name,alphaTagEl(),info);copy.append(head);
+   head.append(name,alphaTagEl());copy.append(head);
   }else copy.textContent=m.name;
   const small=document.createElement("small");small.textContent=m.description||"";copy.appendChild(small);
-  if(alphaNote)copy.appendChild(alphaNote);
   const tick=document.createElement("i");tick.innerHTML=m.id===id?I.check:"";b.append(copy,tick);
   if(m.disabled){b.disabled=true;b.setAttribute("aria-disabled","true")}
   b.onclick=()=>{
