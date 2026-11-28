@@ -3007,13 +3007,14 @@ function renderDeskSettings(active){
  mbodyOuter.querySelectorAll("[data-desk]").forEach(b=>b.onclick=()=>deskGo(b.dataset.desk));
  mbodyOuter.querySelector("#privacy-open").onclick=e=>{e.preventDefault();renderPrivacyPolicy()};
  mbodyOuter.querySelector("#terms-open").onclick=e=>{e.preventDefault();renderTerms()};
- mbodyOuter.querySelector("#whatsnew-open").onclick=e=>{e.preventDefault();closeSettings();setTimeout(()=>showWhatsNewIfNeeded(true),320)};
+ mbodyOuter.querySelector("#whatsnew-open").onclick=e=>{e.preventDefault();if(lockedToast())return;closeSettings();setTimeout(()=>showWhatsNewIfNeeded(true),320)};
  if(mbodyOuter.querySelector("#lock-whwai-now"))mbodyOuter.querySelector("#lock-whwai-now").onclick=()=>{closeSettings();side(false);lockEarlyAccess(true)};
  const sv=mbodyOuter.querySelector("#settings-ver");if(sv){sv.onclick=toggleBuildId;sv.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleBuildId()}}}
  deskGo(active||"account");
 }
 function deskMark(key){mbodyOuter.querySelectorAll(".set-nav-btn,.set-sub").forEach(b=>b.setAttribute("aria-current",b.dataset.desk===key?"true":"false"))}
 function deskGo(key){
+ if(lockedToast())return;
  deskMark(key);
  if(key==="account")return deskAccount();
  if(key==="data")return deskData();
@@ -3264,7 +3265,7 @@ function updateAccountSyncStatus(custom){const el=$("account-sync-status");if(el
 function renderRequiredPasswordChange(){renderPasswordChange(true)}
 function renderPasswordChange(required){
  if(required&&modal.hidden)openSettings();
- currentSettingsView=required?"password-required":"password-change";$("modal-title").textContent=required?"Set a new password":"Change password";
+ currentSettingsView=required?"password-required":"password-change";settingsLock=required?{hint:"Set a new password to continue.",valid:()=>!!(accountSession&&accountSession.user&&accountSession.user.mustChange)}:null;$("modal-title").textContent=required?"Set a new password":"Change password";
  mbody.innerHTML=`<p class="sm">${required?"Set a new password to keep going.":"Choose a new password with at least 8 characters."}</p><form id="password-change-form" class="account-form" autocomplete="off">${required?"":'<label for="current-password">Current password</label><input id="current-password" type="password" maxlength="200" autocomplete="current-password" required>'}<label for="new-password">New password</label><input id="new-password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><label for="new-password-confirm">Confirm new password</label><input id="new-password-confirm" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><p class="access-error" id="password-change-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar">${required?"":'<button type="button" class="pbtn" id="password-cancel">Cancel</button>'}<button type="submit" class="pbtn" id="password-change-submit">Save password</button></div></form>`;
  enhanceAuthForm(true,{pw:"new-password",pc:"new-password-confirm"});const form=$("password-change-form");if(!required)$("password-cancel").onclick=renderAccount;
  form.onsubmit=async e=>{e.preventDefault();const next=$("new-password").value,confirmPassword=$("new-password-confirm").value;if(next.length<8){passwordError("Choose a password with at least 8 characters.",$("new-password"));return}if(next!==confirmPassword){passwordError("The passwords do not match.",$("new-password-confirm"));return}
@@ -3273,7 +3274,7 @@ function renderPasswordChange(required){
    const user=accountSession.user||{},currentPw=required?"":($("current-password")?$("current-password").value:"");
    const body={action:"account_password_change",newDerived:await deriveKeyV4(next,user.username)};
    if(!required){body.currentDerived=await deriveKeyV4(currentPw,user.username);if(user.passwordScheme!=="v4")body.currentPassword=currentPw}
-   const result=await post(body);if(!result||!result.ok)throw Object.assign(new Error(result&&result.error||"failed"),{payload:result});accountSession.user=result.user||accountSession.user;accountReady=true;toast("Password updated.");if(required){accountInitialSyncPending=true;syncAccountChatsNow()}if(required&&accountSession.user&&accountSession.user.role==="admin")renderAdminPanel("site");else renderAccount()}
+   const result=await post(body);if(!result||!result.ok)throw Object.assign(new Error(result&&result.error||"failed"),{payload:result});accountSession.user=result.user||accountSession.user;accountReady=true;toast("Password updated.");settingsLock=null;if(required){accountInitialSyncPending=true;syncAccountChatsNow()}if(required&&accountSession.user&&accountSession.user.role==="admin")renderAdminPanel("site");else renderAccount()}
   catch(err){if(err&&err.payload&&err.payload.error==="breached_password_confirm")showBreachConfirm($("password-change-error"),err.payload.message);else{const msg=err&&err.payload&&err.payload.message||"Couldn't change the password. Try again.";passwordError(msg,/current|incorrect|wrong/i.test(msg)&&$("current-password")?$("current-password"):$("new-password"))}b.disabled=false;b.textContent="Save password"}
  };
 }
@@ -3964,10 +3965,10 @@ async function appConfirm(options){
 let pendingAppConfirmation=null,confirmOverlayGeneration=0;
 function resolvePendingConfirmation(value){if(!pendingAppConfirmation)return false;pendingAppConfirmation(value);return true}
 function renderOneTimePassword(title,username,password,expiresAt,returnTab){
- currentSettingsView="one-time-password";$("modal-title").textContent=title;
+ currentSettingsView="one-time-password";settingsLock={hint:'Tap "I have saved it" to continue.',valid:()=>true};$("modal-title").textContent=title;
  mbody.innerHTML=`<p><strong>${esc(username||"")}</strong></p><p class="sm">Copy this password now. WHWai will not display it again after you leave this screen. The password expires ${adminDate(expiresAt)} and must be changed at first sign-in.</p><div class="key"><span class="key-value" id="one-time-password-value">${escapeAttr(password||"")}</span><button type="button" id="one-time-password-copy" class="pbtn">Copy</button></div><p class="sm" id="one-time-password-status" role="status"></p><div class="data-toolbar"><button type="button" class="pbtn" id="one-time-password-done">I have saved it</button></div>`;
  $("one-time-password-copy").onclick=async()=>{const ok=await copyText_(password);if(ok){$("one-time-password-status").textContent="Copied to clipboard.";return}const el=$("one-time-password-value"),range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);$("one-time-password-status").textContent="Couldn't copy automatically. Select the password above and copy it manually."};
- $("one-time-password-done").onclick=()=>renderAdminPanel(returnTab||"accounts");
+ $("one-time-password-done").onclick=()=>{settingsLock=null;renderAdminPanel(returnTab||"accounts")};
 }
 
 /* Plays the entrance animation for the current Settings or admin screen */
@@ -3975,7 +3976,11 @@ function animateMenuContent(){mbody.classList.remove("menu-content-enter");void 
 // Every opened overlay starts at the top, not the bottom of the previous view.
 function resetScroll(){[modal,accessGate,$("wn")].forEach(root=>{if(!root)return;root.scrollTop=0;root.querySelectorAll("*").forEach(el=>{if(el.scrollTop>0)el.scrollTop=0})})}
 new MutationObserver(()=>animateMenuContent()).observe(mbody,{childList:true});
-function wrapViewTransition(fn){return function(){const result=fn.apply(this,arguments);if(!modal.hidden){animateMenuContent();if(isDeskSettings()&&mbodyOuter.querySelector(":scope > .set-wrap.desk")&&["settings","account","account-auth","data","admin"].indexOf(currentSettingsView)!==-1)$("modal-title").textContent="Settings"}return result}}
+/* A required screen (new password, one-time password) stays open until it is finished. */
+let settingsLock=null;
+function settingsLocked(){if(settingsLock&&!settingsLock.valid())settingsLock=null;return !!settingsLock}
+function lockedToast(){if(!settingsLocked())return false;toast(settingsLock.hint);return true}
+function wrapViewTransition(fn){return function(){if(lockedToast())return;const result=fn.apply(this,arguments);if(!modal.hidden){animateMenuContent();if(isDeskSettings()&&mbodyOuter.querySelector(":scope > .set-wrap.desk"))$("modal-title").textContent="Settings"}return result}}
 renderSettings=wrapViewTransition(renderSettings);
 renderAccountAuth=wrapViewTransition(renderAccountAuth);
 renderAccount=wrapViewTransition(renderAccount);
@@ -3991,7 +3996,7 @@ renderExportInfo=wrapViewTransition(renderExportInfo);
 renderPrivacyPolicy=wrapViewTransition(renderPrivacyPolicy);renderTerms=wrapViewTransition(renderTerms);
 renderLocalDeleteConfirm=wrapViewTransition(renderLocalDeleteConfirm);
 function finishModalClose(){if(!closingModal)return;mbody=mbodyOuter;if(closeModalTimer!==null){clearTimeout(closeModalTimer);closeModalTimer=null}modal.hidden=true;modal.classList.remove("closing");closingModal=false}
-function closeSettings(){if(currentSettingsView==="password-required"&&accountSession&&accountSession.user&&accountSession.user.mustChange){toast("Set a new password to continue.");return}resolvePendingConfirmation(false);if(exportCooldownTicker!==null){clearInterval(exportCooldownTicker);exportCooldownTicker=null}if(modal.hidden||closingModal)return;closingModal=true;modal.classList.add("closing");closeModalTimer=setTimeout(finishModalClose,230)}
+function closeSettings(){if(lockedToast())return;resolvePendingConfirmation(false);if(exportCooldownTicker!==null){clearInterval(exportCooldownTicker);exportCooldownTicker=null}if(modal.hidden||closingModal)return;closingModal=true;modal.classList.add("closing");closeModalTimer=setTimeout(finishModalClose,230)}
 // Desktop always opens the redesigned settings shell. A sub-view (sign in, admin) is drawn inside that shell, never in the old layout.
 // deskSection names the sidebar item to highlight for that sub-view.
 function openSettings(initialRenderer,deskSection){
