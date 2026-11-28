@@ -1248,7 +1248,7 @@ function showBrowserDisabled(info){
   showAccountDisabled(info.message||"",info);
   $("gate-download").hidden=true;$("gate-actions").hidden=false;
   const body=$("gate-body");
-  if(body){body.insertAdjacentHTML("beforeend",'<p class="gate-reason-text">This browser is also disabled from accessing WHWai.</p>')}
+  if(body){body.insertAdjacentHTML("beforeend",'<p class="gate-reason-text">This browser is also disabled.</p>')}
   return;
  }
  if(browserDisabledGate)return;
@@ -2539,7 +2539,7 @@ function updateExportStatus(){
   status.hidden=remaining>0&&!exportingData;
   if(exportingData)status.textContent="Preparing the ZIP locally in this browser…";
   else if(remaining>0)status.textContent="";
-  else status.textContent=exportCooldownPersistent?"A 10-minute cooldown starts after an export is prepared.":"A 10-minute cooldown starts after an export is prepared. This browser cannot persist the cooldown across reloads.";
+  else status.textContent=exportCooldownPersistent?"Exports have a 10-minute cooldown.":"Exports have a 10-minute cooldown. This browser cannot persist the cooldown across reloads.";
  }
 }
 function startExportCooldownTicker(){
@@ -2714,10 +2714,10 @@ function renderDataManagement(){
  $("modal-title").textContent="Manage your data";
  const exportIcon=ic('download',19,1.8);
  const localIcon=ic('trash-2',19,1.8);
- mbody.innerHTML=`<p class="sm">Chats saved in this browser. Account chats also stay on the server while you're signed in.</p>
+ mbody.innerHTML=`<p class="sm">Chats saved in this browser. Account chats also stay on the server.</p>
   <div class="data-tools-list">
-   <button class="data-tool" id="open-export-info" type="button"><span class="tool-icon">${exportIcon}</span><span class="tool-copy"><strong>Download chats</strong><small>Save a private ZIP backup of this browser's chats, groups and settings.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button>
-   <button class="data-tool" id="open-import-backup" type="button"><span class="tool-icon">${ic('upload',19,1.8)}</span><span class="tool-copy"><strong>Import chats</strong><small>Restore from a WHWai JSON or ZIP backup.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button>
+   <button class="data-tool" id="open-export-info" type="button"><span class="tool-icon">${exportIcon}</span><span class="tool-copy"><strong>Download chats</strong><small>Save a ZIP backup of chats, groups, and settings.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button>
+   <button class="data-tool" id="open-import-backup" type="button"><span class="tool-icon">${ic('upload',19,1.8)}</span><span class="tool-copy"><strong>Import chats</strong><small>Restore from a JSON or ZIP backup.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button>
    <input id="import-backup-file" type="file" accept=".json,.zip,application/json,application/zip" hidden>
    <button class="data-tool danger" id="open-delete-local" type="button"><span class="tool-icon">${localIcon}</span><span class="tool-copy"><strong>Delete data on this device</strong><small>Remove local chats and your sign-in from this browser.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button>
   </div>
@@ -2745,15 +2745,15 @@ function renderDataManagement(){
    for(const chat of imported){if(existing.has(chat.id))chat.id="import-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);existing.add(chat.id);S.chats.push(chat);added++}
    S.chats.sort((a,b)=>(Number(b.mu||b.u)||0)-(Number(a.mu||a.u)||0));S.cur=S.chats.length?S.chats[0].id:null;save();renderList();renderChat();refreshSendState();const parts=[];if(added)parts.push(added+" chat"+(added===1?"":"s"));if(groupsAdded)parts.push(groupsAdded+" group"+(groupsAdded===1?"":"s"));if(importedSettings)parts.push("settings");
    setMsg("Imported "+(parts.join(", ")||"nothing new")+(accountSession&&(added||groupsAdded)?". Saving to your account…":"."));
-  }catch(err){setMsg("Could not import that backup. Choose a valid WHWai JSON or ZIP backup.")}
+  }catch(err){setMsg("That file isn’t a valid WHWai backup.")}
   finally{const wait=Math.max(0,520-(Date.now()-started));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));ev.target.value="";if(importButton.isConnected){importButton.innerHTML=originalButtonHTML;importButton.disabled=false;importButton.removeAttribute("aria-busy")}}
  };
  q("open-delete-local").onclick=renderLocalDeleteConfirm;q("data-back").onclick=renderSettings;setMsg(smsg);
 }
 function renderLocalDeleteConfirm(){
  currentSettingsView="local-delete-confirm";$("modal-title").textContent="Delete local data";
- mbody.innerHTML=`<div class="confirm-panel"><span class="choice-icon">${ic('trash-2',19,1.8)}</span><div><strong>Delete this browser's WHWai data?</strong><p>This removes local chats, the local account session, the browser identifier, the export cooldown, and the Aries first-use notice. If you are signed in, your server-stored account chats remain unchanged.</p></div></div>
-  <p class="sm">This cannot be undone locally unless you have a backup. If signed in, WHWai will try to revoke this browser's session before clearing its local copy.</p><p class="sm" id="delete-status" role="status"></p>
+ mbody.innerHTML=`<div class="confirm-panel"><span class="choice-icon">${ic('trash-2',19,1.8)}</span><div><strong>Delete this browser's WHWai data?</strong><p>Removes local chats, this browser’s sign-in, and its settings. Account chats on the server stay.</p></div></div>
+  <p class="sm">This can’t be undone without a backup. If signed in, this browser’s session ends too.</p><p class="sm" id="delete-status" role="status"></p>
   <div class="data-toolbar"><button class="pbtn" id="delete-cancel">Cancel</button><button class="pbtn danger" id="confirm-local-delete">Delete local data</button></div>`;
  $("delete-cancel").onclick=renderDataManagement;$("confirm-local-delete").onclick=performLocalOnlyDelete;
 }
@@ -2764,7 +2764,7 @@ async function performLocalOnlyDelete(){
  setDeleteStatus("Removing local data…");await new Promise(resolve=>setTimeout(resolve,30));
  let revoked=!accountSession||!accountSession.token;
  try{if(accountSession&&accountSession.token){try{await post({action:"account_logout",sessionToken:accountSession.token});revoked=true}catch(e){revoked=false}}
-  const wait=Math.max(0,520-(Date.now()-started));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));clearLocalWhwData(true);renderList();renderChat();smsg=revoked?"This browser's local WHWai data and sign-in session were removed. Server-stored account chats are unchanged.":"Local WHWai data was removed. The server-stored account is unchanged; this browser's server-side session may remain active until it expires.";
+  const wait=Math.max(0,520-(Date.now()-started));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));clearLocalWhwData(true);renderList();renderChat();smsg=revoked?"Local data and sign-in removed. Account chats are unchanged.":"Local data removed. This browser’s server session may stay active until it expires.";
  }finally{deletingLocalData=false;if(!modal.hidden&&currentSettingsView==="local-delete-confirm")renderDataManagement()}
 }
 function setDeleteStatus(message){const el=$("delete-status");if(el)el.textContent=message;else smsg=message}
@@ -2772,20 +2772,20 @@ function renderExportInfo(){
  currentSettingsView="export-info";if(exportCooldownTicker!==null){clearInterval(exportCooldownTicker);exportCooldownTicker=null}
  $("modal-title").textContent="Download your data";
  const chatOptions=S.chats.length?S.chats.map(c=>`<label class="export-pick"><input type="checkbox" name="export-chat" value="${escapeAttr(c.id)}" checked><span>${esc(String(c.t||"Untitled chat"))}</span></label>`).join(""):"<p class=\"sm\">No chats on this device yet.</p>";
- mbody.innerHTML=`<p>WHWai creates this ZIP in your browser from chats currently cached on this device. When you're signed in, that cache syncs with your account after changes and when you return to the page.</p>
+ mbody.innerHTML=`<p>Made in your browser from chats on this device. Signed-in chats sync to your account.</p>
   <div class="export-contents"><strong>What's inside</strong><ul><li><strong>chats.json</strong> — chats, groups, AI-ended status and settings.</li><li><strong>chats/</strong> — a readable text file for each chat.</li><li><strong>README.txt</strong> — export scope and general notes.</li></ul></div>
-  <p><strong>Private data:</strong> the export contains conversation text. It does not include the account session token, early-access tokens, the browser identifier, or deleted chats.</p>
-  <p><strong>Sync first:</strong> if signed in and you need the newest account changes, wait for account syncing to finish before exporting. Deleted-chat markers are not included.</p>
-  <p><strong>Keep the ZIP private:</strong> anyone who gets the file can read the conversations. Deleting chats in WHWai does not erase downloaded copies.</p>
-  <fieldset class="export-scope"><legend><strong>What to export</strong></legend><label class="radio-row"><input type="radio" name="export-scope" value="all" checked><span><strong>All chats</strong><small>Every chat on this device.</small></span></label><label class="radio-row"><input type="radio" name="export-scope" value="selected"><span><strong>Selected chats</strong><small>Only the chats you check below.</small></span></label></fieldset><div class="export-picks" id="export-picks" hidden>${chatOptions}</div>
-  <p class="sm" id="export-status" role="status">A 10-minute cooldown starts after an export is prepared.</p>
+  <p><strong>Private data:</strong> contains your conversations. No session tokens, identifiers, or deleted chats.</p>
+  <p><strong>Sync first:</strong> if signed in, wait for sync to finish before exporting.</p>
+  <p><strong>Keep the ZIP private:</strong> anyone with the file can read it. Deleting chats doesn’t erase downloads.</p>
+  <fieldset class="export-scope"><legend><strong>What to export</strong></legend><label class="radio-row"><input type="radio" name="export-scope" value="all" checked><span><strong>All chats</strong><small>Every chat on this device.</small></span></label><label class="radio-row"><input type="radio" name="export-scope" value="selected"><span><strong>Selected chats</strong><small>Only checked chats.</small></span></label></fieldset><div class="export-picks" id="export-picks" hidden>${chatOptions}</div>
+  <p class="sm" id="export-status" role="status">Exports have a 10-minute cooldown.</p>
   <div class="data-toolbar"><button type="button" class="pbtn" id="export-back">Back to data tools</button><button type="button" class="pbtn" id="export-data">Download chats (.zip)</button></div>`;
  const q=id=>mbody.querySelector("#"+id);q("export-back").onclick=renderDataManagement;q("export-data").onclick=exportLocalData;mbody.querySelectorAll('input[name="export-scope"]').forEach(rd=>rd.onchange=()=>{q("export-picks").hidden=mbody.querySelector('input[name="export-scope"]:checked').value!=="selected"});startExportCooldownTicker();
 }
 function openForgotPanel(){
  if($("policy-overlay"))return;
  const o=document.createElement("div");o.id="policy-overlay";o.className="policy-overlay";
- o.innerHTML=`<div class="policy-card" role="dialog" aria-modal="true" aria-labelledby="policy-title"><div class="policy-head"><strong id="policy-title">Forgot your password?</strong><button type="button" class="policy-close" aria-label="Close"><span class="xi" aria-hidden="true"></span></button></div><div class="policy-body"><p>Password resets are handled by We Hate Windows support. Email <a href="mailto:wehatewindows.help@gmail.com?subject=WHWai%20password%20reset">wehatewindows.help@gmail.com</a> with your username and a short note asking for a reset.</p></div></div>`;
+ o.innerHTML=`<div class="policy-card" role="dialog" aria-modal="true" aria-labelledby="policy-title"><div class="policy-head"><strong id="policy-title">Forgot your password?</strong><button type="button" class="policy-close" aria-label="Close"><span class="xi" aria-hidden="true"></span></button></div><div class="policy-body"><p>Password resets are handled by We Hate Windows support. Email <a href="mailto:wehatewindows.help@gmail.com?subject=WHWai%20password%20reset">wehatewindows.help@gmail.com</a> with your username to request a reset.</p></div></div>`;
  const close=()=>{if(o.classList.contains("closing"))return;o.classList.add("closing");document.removeEventListener("keydown",onKey);setTimeout(()=>o.remove(),170)};
  const onKey=e=>{if(e.key==="Escape")close()};
  o.addEventListener("click",e=>{if(e.target===o||e.target.closest(".policy-close"))close()});
@@ -2967,7 +2967,7 @@ function renderSettings(){
  if(isDeskSettings()){renderDeskSettings();return}
  $("modal-title").textContent="Settings";
  const signed=!!(accountSession&&accountSession.token&&accountSession.user),user=signed?accountSession.user:null;
- const accountCopy=signed?`Signed in as ${esc(user.username)}${user.role==="admin"?" · Administrator":""}.`:(accountSession&&accountSession.token?(accountReady?"Signed in. Your account will sync once the server is reachable and the access code is entered.":"Checking your account session…"):"");
+ const accountCopy=signed?`Signed in as ${esc(user.username)}${user.role==="admin"?" · Administrator":""}.`:(accountSession&&accountSession.token?(accountReady?"Signed in. Sync resumes once the server is reachable.":"Checking your account session…"):"");
  mbody.innerHTML=`<h3>Account</h3>${accountCopy?`<p class="sm acct-copy">${accountCopy}</p>`:""}
   ${signed?accountSummaryHtml(user):""}
   <div class="data-tools-list">
@@ -3028,7 +3028,7 @@ function deskAccount(){
   return;
  }
  currentSettingsView="settings";
- const copy=accountSession&&accountSession.token?(accountReady?"Signed in. Your account will sync once the server is reachable and the access code is entered.":"Checking your account session…"):"Sign in to sync your chats across browsers, or create an account.";
+ const copy=accountSession&&accountSession.token?(accountReady?"Signed in. Sync resumes once the server is reachable.":"Checking your account session…"):"Sign in to sync chats across browsers.";
  mbody.innerHTML='<p class="sm">'+esc(copy)+'</p><div class="data-tools-list"><button class="data-tool" id="account-signin" type="button"><span class="tool-icon">'+ic('log-in',19,1.8)+'</span><span class="tool-copy"><strong>Sign in</strong></span><span class="tool-arrow">'+ic('chevron-right',16)+'</span></button>'+(siteSignupMode!=="closed"?'<button class="data-tool" id="account-signup" type="button"><span class="tool-icon">'+ic('plus',19,1.8)+'</span><span class="tool-copy"><strong>Create account</strong></span><span class="tool-arrow">'+ic('chevron-right',16)+'</span></button>':"")+'</div><p class="sm" id="s-msg" role="status"></p>';
  mbody.querySelector("#account-signin").onclick=()=>renderAccountAuth("login");
  const su=mbody.querySelector("#account-signup");if(su)su.onclick=()=>renderAccountAuth("signup");
@@ -3101,9 +3101,9 @@ function mountHstPicker(hidden,host){
   normalise();
   const any=ORDER.some(k=>parts[k].value.trim()!=="");
   if(!any){writeValue(null);showMsg("");return}
-  if(!partsFull()){showMsg("Finish the date and time, or use the calendar.");return}
+  if(!partsFull()){showMsg("Finish the date and time.");return}
   const p=parseHstInput(parts.m.value+"/"+parts.d.value+"/"+parts.y.value+" "+parts.h.value+":"+parts.min.value+" "+parts.ap.value);
-  if(!p){showMsg("Type a date and time like 11/10/2026 9:00 AM, or use the calendar.");return}
+  if(!p){showMsg("Type a date and time, or pick one on the calendar.");return}
   if(!futureOk(p)){showMsg("Pick a time at least a minute from now.");return}
   writeValue(p);showMsg("");
  };
@@ -3220,7 +3220,7 @@ function renderAccountAuth(mode){
   if(signup&&password!==mbody.querySelector("#account-password-confirm").value){showAccountAuthError("The passwords do not match.",mbody.querySelector("#account-password-confirm"));return}
   const submit=mbody.querySelector("#account-auth-submit");submit.disabled=true;submit.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>'+(signup?"Creating…":"Signing in…");
   try{
-   if(signup&&!($("breach-ack")&&$("breach-ack").checked)&&await breachCount_(password).catch(()=>0)>0)throw Object.assign(new Error("breached_password_confirm"),{payload:{error:"breached_password_confirm",message:"This password has appeared in a known data breach. You can keep it, but it is not safe. Tick the box to confirm you understand the risk."}});
+   if(signup&&!($("breach-ack")&&$("breach-ack").checked)&&await breachCount_(password).catch(()=>0)>0)throw Object.assign(new Error("breached_password_confirm"),{payload:{error:"breached_password_confirm",message:"This password appeared in a data breach. Tick the box to keep it anyway."}});
    const body={action:signup?"auth_signup":"auth_login",username,derived:await deriveKeyV4(password,username),deviceId:getDeviceId()};
    if(!signup&&(await post({action:"auth_scheme",username})).scheme!=="v4")body.password=password;
    if(signup&&siteSignupMode==="code")body.inviteCode=mbody.querySelector("#account-invite-code").value.trim();
@@ -3253,9 +3253,9 @@ function renderAccount(){
   $("account-back").onclick=renderSettings;return;
  }
  const u=accountSession.user;
- mbody.innerHTML=`<p class="acct-who"><strong>${esc(u.username)}</strong>${u.role==="admin"?" · Administrator":""}</p><p class="sm">Your account chats sync to the server when you make changes and when you return to WHWai. You can use the same account on multiple browsers.</p><p class="sm" id="account-sync-status" role="status">${accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically."}</p>
+ mbody.innerHTML=`<p class="acct-who"><strong>${esc(u.username)}</strong>${u.role==="admin"?" · Administrator":""}</p><p class="sm">Chats sync when you make changes and when you return. One account works on many browsers.</p><p class="sm" id="account-sync-status" role="status">${accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically."}</p>
   ${profileColorHtml()}
-  <div class="data-tools-list"><button class="data-tool" id="change-password-open" type="button"><span class="tool-icon">${ic('lock',19,1.8)}</span><span class="tool-copy"><strong>Change password</strong><small>Use a new password for future sign-ins.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool" id="signout-everywhere" type="button"><span class="tool-icon">${ic('log-in',19,1.8)}</span><span class="tool-copy"><strong>Sign out everywhere</strong><small>Revoke every session for this account and clear this browser's account cache.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool danger" id="delete-account-open" type="button"><span class="tool-icon">${ic('trash-2',19,1.8)}</span><span class="tool-copy"><strong>Delete account</strong><small>Permanently remove this account and its server-stored chats.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button></div>
+  <div class="data-tools-list"><button class="data-tool" id="change-password-open" type="button"><span class="tool-icon">${ic('lock',19,1.8)}</span><span class="tool-copy"><strong>Change password</strong><small>Use a new password from now on.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool" id="signout-everywhere" type="button"><span class="tool-icon">${ic('log-in',19,1.8)}</span><span class="tool-copy"><strong>Sign out everywhere</strong><small>End every session for this account and clear this browser’s cache.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool danger" id="delete-account-open" type="button"><span class="tool-icon">${ic('trash-2',19,1.8)}</span><span class="tool-copy"><strong>Delete account</strong><small>Permanently delete this account and its chats.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button></div>
   <p class="sm" id="s-msg" role="status">${esc(smsg)}</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div>`;
  $("change-password-open").onclick=()=>renderPasswordChange(false);wireProfileColors();$("signout-everywhere").onclick=performSignoutEverywhere;$("delete-account-open").onclick=renderDeleteAccountConfirm;$("account-back").onclick=renderSettings;$("signout-current").onclick=performSignoutCurrent;
 }
@@ -3264,11 +3264,11 @@ function renderRequiredPasswordChange(){renderPasswordChange(true)}
 function renderPasswordChange(required){
  if(required&&modal.hidden)openSettings();
  currentSettingsView=required?"password-required":"password-change";$("modal-title").textContent=required?"Set a new password":"Change password";
- mbody.innerHTML=`<p class="sm">${required?"Your account must have a new password before you can continue.":"Choose a new password with at least 8 characters."}</p><form id="password-change-form" class="account-form" autocomplete="off">${required?"":'<label for="current-password">Current password</label><input id="current-password" type="password" maxlength="200" autocomplete="current-password" required>'}<label for="new-password">New password</label><input id="new-password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><label for="new-password-confirm">Confirm new password</label><input id="new-password-confirm" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><p class="access-error" id="password-change-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar">${required?"":'<button type="button" class="pbtn" id="password-cancel">Cancel</button>'}<button type="submit" class="pbtn" id="password-change-submit">Save password</button></div></form>`;
+ mbody.innerHTML=`<p class="sm">${required?"Set a new password to keep going.":"Choose a new password with at least 8 characters."}</p><form id="password-change-form" class="account-form" autocomplete="off">${required?"":'<label for="current-password">Current password</label><input id="current-password" type="password" maxlength="200" autocomplete="current-password" required>'}<label for="new-password">New password</label><input id="new-password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><label for="new-password-confirm">Confirm new password</label><input id="new-password-confirm" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><p class="access-error" id="password-change-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar">${required?"":'<button type="button" class="pbtn" id="password-cancel">Cancel</button>'}<button type="submit" class="pbtn" id="password-change-submit">Save password</button></div></form>`;
  enhanceAuthForm(true,{pw:"new-password",pc:"new-password-confirm"});const form=$("password-change-form");if(!required)$("password-cancel").onclick=renderAccount;
  form.onsubmit=async e=>{e.preventDefault();const next=$("new-password").value,confirmPassword=$("new-password-confirm").value;if(next.length<8){passwordError("Choose a password with at least 8 characters.",$("new-password"));return}if(next!==confirmPassword){passwordError("The passwords do not match.",$("new-password-confirm"));return}
   const b=$("password-change-submit");b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
-  try{if(!($("breach-ack")&&$("breach-ack").checked)&&await breachCount_(next).catch(()=>0)>0)throw Object.assign(new Error("breached_password_confirm"),{payload:{error:"breached_password_confirm",message:"This password has appeared in a known data breach. You can keep it, but it is not safe. Tick the box to confirm you understand the risk."}});
+  try{if(!($("breach-ack")&&$("breach-ack").checked)&&await breachCount_(next).catch(()=>0)>0)throw Object.assign(new Error("breached_password_confirm"),{payload:{error:"breached_password_confirm",message:"This password appeared in a data breach. Tick the box to keep it anyway."}});
    const user=accountSession.user||{},currentPw=required?"":($("current-password")?$("current-password").value:"");
    const body={action:"account_password_change",newDerived:await deriveKeyV4(next,user.username)};
    if(!required){body.currentDerived=await deriveKeyV4(currentPw,user.username);if(user.passwordScheme!=="v4")body.currentPassword=currentPw}
@@ -3287,22 +3287,22 @@ async function performSignoutCurrent(){
  if(!accountSession||!accountSession.token)return;
  const buttons=mbody.querySelectorAll("button");buttons.forEach(b=>b.disabled=true);setMsg("Signing out…");
  try{await post({action:"account_logout"})}catch(e){}
- clearSignedInLocalCache();smsg="Signed out. The server-stored account chats remain in your account.";toast("Signed out.");renderSettings();
+ clearSignedInLocalCache();smsg="Signed out. Your chats stay on your account.";toast("Signed out.");renderSettings();
 }
 async function performSignoutEverywhere(){
  if(!accountSession||!accountSession.token)return;
- const accepted=await appConfirm({title:"Sign out everywhere?",message:"This revokes all active sessions for your account on every browser. You will need to sign in again. Your server-stored chats will remain.",confirmLabel:"Sign out everywhere",danger:true});
+ const accepted=await appConfirm({title:"Sign out everywhere?",message:"Signs you out on every browser. Your chats stay.",confirmLabel:"Sign out everywhere",danger:true});
  if(!accepted){if(!modal.hidden&&!closingModal)renderAccount();return}
  if(modal.hidden||currentSettingsView!=="app-confirm")return;
  mbody.innerHTML='<div class="confirm-panel"><span class="choice-icon"><span class="sync-spinner" aria-hidden="true"></span></span><div><strong>Signing out everywhere…</strong><p>Revoking account sessions.</p></div></div>';animateMenuContent();
- try{await post({action:"account_signout_everywhere"});clearSignedInLocalCache();smsg="All sessions were revoked. The server-stored account chats remain.";toast("Signed out everywhere.");renderSettings()}
+ try{await post({action:"account_signout_everywhere"});clearSignedInLocalCache();smsg="All sessions ended. Your chats stay.";toast("Signed out everywhere.");renderSettings()}
  catch(e){setMsg(e&&e.payload&&e.payload.message||"Couldn't revoke sessions. Try again.");renderAccount()}
 }
 function renderDeleteAccountConfirm(){
  currentSettingsView="delete-account-confirm";$("modal-title").textContent="Delete account";
- mbody.innerHTML=`<div class="confirm-panel"><span class="choice-icon">${ic('trash-2',19,1.8)}</span><div><strong>Delete this account and its chats?</strong><p>This permanently deletes the account record and active server-stored chats. It also invalidates its sessions. Download a backup first if you need to keep any conversations.</p></div></div><form id="delete-account-form" class="account-form" autocomplete="off"><label for="delete-account-password">Confirm your password</label><input id="delete-account-password" type="password" maxlength="200" autocomplete="current-password" required><p class="access-error" id="delete-account-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="delete-account-cancel">Cancel</button><button type="submit" class="pbtn danger" id="delete-account-submit">Delete account</button></div></form>`;
+ mbody.innerHTML=`<div class="confirm-panel"><span class="choice-icon">${ic('trash-2',19,1.8)}</span><div><strong>Delete this account and its chats?</strong><p>This permanently deletes the account and its chats. Download a backup first if you want to keep anything.</p></div></div><form id="delete-account-form" class="account-form" autocomplete="off"><label for="delete-account-password">Confirm your password</label><input id="delete-account-password" type="password" maxlength="200" autocomplete="current-password" required><p class="access-error" id="delete-account-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="delete-account-cancel">Cancel</button><button type="submit" class="pbtn danger" id="delete-account-submit">Delete account</button></div></form>`;
  $("delete-account-cancel").onclick=renderAccount;
- $("delete-account-form").onsubmit=async e=>{e.preventDefault();const b=$("delete-account-submit");b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Deleting…';try{const result=await post({action:"account_delete",password:$("delete-account-password").value});if(!result||!result.ok)throw Object.assign(new Error(result&&result.error||"failed"),{payload:result});clearSignedInLocalCache();smsg="Your account and active server-stored chats were deleted.";toast("Account deleted.");renderSettings()}catch(err){const el=$("delete-account-error");el.textContent=err&&err.payload&&err.payload.message||"Couldn't delete the account.";el.hidden=false;b.disabled=false;b.textContent="Delete account"}}
+ $("delete-account-form").onsubmit=async e=>{e.preventDefault();const b=$("delete-account-submit");b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Deleting…';try{const result=await post({action:"account_delete",password:$("delete-account-password").value});if(!result||!result.ok)throw Object.assign(new Error(result&&result.error||"failed"),{payload:result});clearSignedInLocalCache();smsg="Account and chats deleted.";toast("Account deleted.");renderSettings()}catch(err){const el=$("delete-account-error");el.textContent=err&&err.payload&&err.payload.message||"Couldn't delete the account.";el.hidden=false;b.disabled=false;b.textContent="Delete account"}}
 }
 function escapeAttr(text){return String(text||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 let adminPanelGeneration=0,adminActionPending=false,adminData=null,adminDataAt=0,adminLoading=null,adminTab="site",adminQuery="";const debAccounts=debounceFn(()=>paintAccountList(),350);
@@ -3449,14 +3449,14 @@ async function runBrowserAction(action,targetId){
  disableSubject="browser";
  let accepted=false,form=null;
  try{
-  accepted=await appConfirm({title:edit?"Edit the browser reason?":"Disable browser?",message:edit?"The browser stays disabled. It sees the updated reason.":"This browser will no longer be able to use WHWai. It sees the reason and any re-enable time you set.",confirmLabel:edit?"Save reason":"Disable browser",danger:!edit,extraHtml:disableFormHtml(cur),onRender:wireDisableForm});
+  accepted=await appConfirm({title:edit?"Edit the browser reason?":"Disable browser?",message:edit?"Still disabled. It sees the new reason.":"This browser loses access to WHWai. It sees the reason and re-enable time.",confirmLabel:edit?"Save reason":"Disable browser",danger:!edit,extraHtml:disableFormHtml(cur),onRender:wireDisableForm});
   if(accepted&&!modal.hidden&&currentSettingsView==="app-confirm")form=readDisableForm();
  }finally{disableSubject="account"}
  if(!form){if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");return}
  await runAccountWork(Object.assign({action:"admin_account_action",accountAction:edit?"edit_browser_reason":"disable_browser",targetId:targetId},form),edit?"Browser reason updated.":"Browser disabled.");
 }
 async function runFlagAccount(targetId){
- const accepted=await appConfirm({title:"Flag this account?",message:"Flags are visible only to admins. The user is not told.",confirmLabel:"Add flag",danger:false,extraHtml:'<label class="sm reason-label" for="flag-note-input">Note (admins only)</label><textarea id="flag-note-input" class="reason-input" rows="3" maxlength="300" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"></textarea>'});
+ const accepted=await appConfirm({title:"Flag this account?",message:"Only admins see flags. The user isn’t told.",confirmLabel:"Add flag",danger:false,extraHtml:'<label class="sm reason-label" for="flag-note-input">Note (admins only)</label><textarea id="flag-note-input" class="reason-input" rows="3" maxlength="300" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"></textarea>'});
  if(!accepted){if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");return}
  if(modal.hidden||currentSettingsView!=="app-confirm")return;
  const note=($("flag-note-input")?$("flag-note-input").value:"").trim();
@@ -3532,7 +3532,7 @@ function flagCardHtml(f,disables){
  const uname=f.username||accountNameById(f.accountId);
  const browserOff=!uname&&!!f.deviceId&&disables.some(x=>x.deviceId===f.deviceId);
  const side=uname?'<button type="button" class="pbtn" data-open-account="'+escapeAttr(uname)+'">Show account</button>':(f.deviceId?(browserOff?'<button type="button" class="pbtn" data-enable-browser="'+escapeAttr(f.deviceId)+'">Enable browser</button>':'<button type="button" class="pbtn" data-flag-browser="'+escapeAttr(f.deviceId)+'">Disable browser…</button>'):"");
- return '<article class="admin-account flag-item"><div class="admin-account-head"><span class="admin-account-id"><strong>'+esc(FLAG_TYPE_LABELS[f.type]||f.type)+'</strong></span><span class="account-role">'+adminDate(f.createdAt)+'</span></div><div class="admin-account-meta">'+esc(uname||"No account")+(f.deviceId?" · Browser ···"+esc(String(f.deviceId).slice(-6)):"")+'</div>'+(f.summary?'<div class="admin-account-meta">'+esc(f.summary)+'</div>':"")+'<div class="admin-account-actions"><button type="button" class="pbtn" data-flag-clear="'+escapeAttr(f.id)+'"'+(browserOff?' disabled title="Enable this browser before resolving this flag."':'')+'>Resolve</button>'+side+'</div>'+(browserOff?'<p class="sm acct-lock">Enable this browser before you can resolve this flag.</p>':'')+'</article>';
+ return '<article class="admin-account flag-item"><div class="admin-account-head"><span class="admin-account-id"><strong>'+esc(FLAG_TYPE_LABELS[f.type]||f.type)+'</strong></span><span class="account-role">'+adminDate(f.createdAt)+'</span></div><div class="admin-account-meta">'+esc(uname||"No account")+(f.deviceId?" · Browser ···"+esc(String(f.deviceId).slice(-6)):"")+'</div>'+(f.summary?'<div class="admin-account-meta">'+esc(f.summary)+'</div>':"")+'<div class="admin-account-actions"><button type="button" class="pbtn" data-flag-clear="'+escapeAttr(f.id)+'"'+(browserOff?' disabled title="Enable this browser before resolving this flag."':'')+'>Resolve</button>'+side+'</div>'+(browserOff?'<p class="sm acct-lock">Enable this browser to resolve this flag.</p>':'')+'</article>';
 }
 function paintAdminFlags(box){
  if(!adminFlagsData){
@@ -3567,7 +3567,7 @@ function selfDisabledBannerHtml(){
  let h='<section class="self-disabled-banner" role="status"><strong>'+(acct?"Your account is disabled":"This browser is disabled")+'</strong>';
  if(acct&&(acct.reasonTitle||acct.reason))h+='<p class="sm">Reason: '+esc(acct.reasonTitle||"Custom reason")+(acct.reason?' · '+esc(acct.reason):'')+'</p>';
  if(acct&&acct.reenableAt)h+='<p class="sm">Re-enables '+esc(hstText(acct.reenableAt))+'</p>';
- if(acct&&br)h+='<p class="sm">This browser is also disabled from accessing WHWai.</p>';
+ if(acct&&br)h+='<p class="sm">This browser is also disabled.</p>';
  h+='<div class="admin-account-actions">'+(acct?'<button type="button" class="pbtn" data-self-reenable="account">Re-enable my account</button>':'')+(br?'<button type="button" class="pbtn" data-self-reenable="browser">Re-enable this browser</button>':'')+'</div></section>';
  return h;
 }
@@ -3594,7 +3594,7 @@ async function selfReenable(kind){
  }catch(err){toast(err&&err.payload&&err.payload.message||"Couldn't re-enable that.",{retry:()=>selfReenable(kind)})}
 }
 function adminDisableNoteHtml(row){
- return '<div class="admin-disable-note"><p class="sm">Demote this admin before disabling the account.</p><p class="sm">For testing only, disabling without demotion still lets this admin sign in.</p>'+(row.isBootstrap?'<p class="sm">The bootstrap admin can\'t be demoted.</p>':'<button type="button" class="pbtn" id="dis-demote" data-demote-target="'+escapeAttr(row.id)+'">Demote admin first</button>')+'</div>';
+ return '<div class="admin-disable-note"><p class="sm">Demote this admin first. A disabled admin can still sign in.</p>'+(row.isBootstrap?'<p class="sm">The bootstrap admin can\'t be demoted.</p>':'<button type="button" class="pbtn" id="dis-demote" data-demote-target="'+escapeAttr(row.id)+'">Demote admin first</button>')+'</div>';
 }
 async function demoteFromDisable(targetId){
  resolvePendingConfirmation(false);
@@ -3648,7 +3648,7 @@ function renderAnnouncementAdmin(){
  currentSettingsView="admin";
  const cur=(adminData&&adminData.settings)||{};
  $("modal-title").textContent="Announcement";
- mbody.innerHTML=`<form id="announcement-admin-form" class="account-form" autocomplete="off"><p class="sm">Shown on the sign-in, access code and disabled screens. Leave it blank to clear it.</p><label for="admin-site-notice">Announcement text (optional)</label><textarea id="admin-site-notice" class="reason-input" rows="5" maxlength="600" placeholder="Leave blank to clear the announcement" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"></textarea><label class="check-row"><input id="admin-notice-dismissible" type="checkbox"> Let users dismiss the announcement</label><label class="check-row"><input id="admin-notice-gates" type="checkbox"> Show the announcement on sign-in, access code, and disabled screens</label><p class="access-error" id="ann-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button class="pbtn" id="ann-back" type="button">Back</button><button class="pbtn" id="ann-save" type="submit">Save changes</button></div></form>`;
+ mbody.innerHTML=`<form id="announcement-admin-form" class="account-form" autocomplete="off"><p class="sm">Shown on sign-in, access code, and disabled screens. Blank clears it.</p><label for="admin-site-notice">Announcement text (optional)</label><textarea id="admin-site-notice" class="reason-input" rows="5" maxlength="600" placeholder="Leave blank to clear the announcement" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"></textarea><label class="check-row"><input id="admin-notice-dismissible" type="checkbox"> Let users dismiss the announcement</label><label class="check-row"><input id="admin-notice-gates" type="checkbox"> Show the announcement on sign-in, access code, and disabled screens</label><p class="access-error" id="ann-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button class="pbtn" id="ann-back" type="button">Back</button><button class="pbtn" id="ann-save" type="submit">Save changes</button></div></form>`;
  $("admin-site-notice").value=cur.siteNotice||"";
  $("admin-notice-dismissible").checked=!!cur.siteNoticeDismissible;
  $("admin-notice-gates").checked=cur.siteNoticeOnGates!==false;
@@ -3669,7 +3669,7 @@ function renderWhatsNewAdmin(){
  currentSettingsView="admin";
  const cur=(adminData&&adminData.settings)||{},wn=cur.whatsNew||{};
  $("modal-title").textContent="What's new screen";
- mbody.innerHTML=`<form id="whatsnew-admin-form" class="account-form" autocomplete="off"><p class="sm">Shown once per browser. Change the version to show it again to everyone.</p><label class="check-row"><input id="wna-enabled" type="checkbox"${wn.enabled?" checked":""}> What's new screen enabled</label><label for="wna-version">Version</label><input id="wna-version" type="text" maxlength="40" value="${escapeAttr(wn.version||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-intro">Intro line (optional)</label><input id="wna-intro" type="text" maxlength="200" value="${escapeAttr(wn.intro||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-items">Items, one per line, as Title | Description (up to 10)</label><textarea id="wna-items" rows="8" maxlength="3000" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" placeholder="Aries | Aries is the model you chat with.">${esc((wn.items||[]).map(it=>it.t+" | "+it.d).join("\n"))}</textarea><p class="access-error" id="wna-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="wna-back">Back</button><button type="submit" class="pbtn" id="wna-save">Save changes</button></div></form>`;
+ mbody.innerHTML=`<form id="whatsnew-admin-form" class="account-form" autocomplete="off"><p class="sm">Shown once per browser. Change the version to show it again.</p><label class="check-row"><input id="wna-enabled" type="checkbox"${wn.enabled?" checked":""}> What's new screen enabled</label><label for="wna-version">Version</label><input id="wna-version" type="text" maxlength="40" value="${escapeAttr(wn.version||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-intro">Intro line (optional)</label><input id="wna-intro" type="text" maxlength="200" value="${escapeAttr(wn.intro||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-items">One per line: Title | Description (max 10)</label><textarea id="wna-items" rows="8" maxlength="3000" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" placeholder="Aries | Aries is the model you chat with.">${esc((wn.items||[]).map(it=>it.t+" | "+it.d).join("\n"))}</textarea><p class="access-error" id="wna-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="wna-back">Back</button><button type="submit" class="pbtn" id="wna-save">Save changes</button></div></form>`;
  $("wna-back").onclick=()=>renderAdminPanel("site");
  $("whatsnew-admin-form").onsubmit=async e=>{
   e.preventDefault();const b=$("wna-save"),error=$("wna-error");error.hidden=true;b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
@@ -3698,7 +3698,7 @@ function paintAccountList(){
  const q=String(adminQuery||"").trim().toLowerCase(),all=adminData.accounts||[];
  const byFilter=all.filter(accountMatchesFilter),list=q?byFilter.filter(a=>String(a.username).toLowerCase().indexOf(q)!==-1):byFilter;
  if(!list.length){target.innerHTML='<p class="sm">No accounts match these filters.</p>';return}
- target.innerHTML=list.map(a=>`<article class="admin-account"><div class="admin-account-head"><span class="admin-account-id"><span class="admin-avatar" style="background:${escapeAttr(a.profileColor||"#3f6ce0")}" aria-hidden="true">${esc(String(a.username||"?").charAt(0).toUpperCase())}</span><strong>${esc(a.username)}</strong></span><div class="account-head-end"><span class="account-role">${esc(a.role)} · ${esc(a.status)}</span>${acctMoreHtml(a)}</div></div><dl class="acct-facts"><div><dt>Created</dt><dd>${adminDayText(a.createdAt)}</dd></div><div><dt>Last sign-in</dt><dd>${adminDayText(a.lastLoginAt)}</dd></div><div><dt>Chats</dt><dd>${Number(a.chatCount)||0}</dd></div></dl>${a.status==="disabled"?adminReasonHtml(a.disabledInfo||{text:a.disabledReason||""}):""}${a.status==="disabled"&&a.dataMode&&a.dataMode!=="keep"?`<div class="admin-account-meta">Chats: ${esc({download:"user can download them",download_delete:"user can download, then they are deleted",delete:"deleted"}[a.dataMode]||a.dataMode)}</div>`:""}${browserLineHtml(a)}${flagsLineHtml(a)}</article>`).join("")+(adminData.truncated?'<p class="sm">Showing the first 500 accounts. Narrow your search for more specific results.</p>':"");
+ target.innerHTML=list.map(a=>`<article class="admin-account"><div class="admin-account-head"><span class="admin-account-id"><span class="admin-avatar" style="background:${escapeAttr(a.profileColor||"#3f6ce0")}" aria-hidden="true">${esc(String(a.username||"?").charAt(0).toUpperCase())}</span><strong>${esc(a.username)}</strong></span><div class="account-head-end"><span class="account-role">${esc(a.role)} · ${esc(a.status)}</span>${acctMoreHtml(a)}</div></div><dl class="acct-facts"><div><dt>Created</dt><dd>${adminDayText(a.createdAt)}</dd></div><div><dt>Last sign-in</dt><dd>${adminDayText(a.lastLoginAt)}</dd></div><div><dt>Chats</dt><dd>${Number(a.chatCount)||0}</dd></div></dl>${a.status==="disabled"?adminReasonHtml(a.disabledInfo||{text:a.disabledReason||""}):""}${a.status==="disabled"&&a.dataMode&&a.dataMode!=="keep"?`<div class="admin-account-meta">Chats: ${esc({download:"user can download them",download_delete:"user can download, then they are deleted",delete:"deleted"}[a.dataMode]||a.dataMode)}</div>`:""}${browserLineHtml(a)}${flagsLineHtml(a)}</article>`).join("")+(adminData.truncated?'<p class="sm">Showing the first 500. Narrow your search.</p>':"");
  [...target.querySelectorAll("article.admin-account")].forEach((el,i)=>{if(list[i]&&accountsWorking.has(list[i].id)){el.classList.add("is-working");const end=el.querySelector(".account-head-end");if(end)end.insertAdjacentHTML("afterbegin",'<span class="sync-spinner row-spin" aria-label="Applying" role="status"></span>')}});
  target.querySelectorAll("[data-account-action]").forEach(button=>button.onclick=()=>runAdminAccountAction(button.dataset.accountAction,button.dataset.targetId));
  target.querySelectorAll("[data-flag-clear]").forEach(b=>b.onclick=()=>resolveFlag(b));
@@ -3832,27 +3832,27 @@ function renderCreateAccount(){
 }
 const DISABLE_PRESETS=[
 {title:"Misuse of WHWai",subs:[
-{sub:"Attempting to break the service",text:"Attempting to break, disrupt, or bypass WHWai's features, limits, or security is not permitted. This account was disabled for misusing WHWai."},
-{sub:"Creating or spreading harmful material",text:"Using WHWai to create or spread malware, spam, or other harmful material is not permitted. This account was disabled for misusing WHWai."}]},
+{sub:"Attempting to break the service",text:"Breaking, disrupting, or bypassing WHWai isn’t allowed. This account was disabled for misuse."},
+{sub:"Creating or spreading harmful material",text:"Malware, spam, and other harmful material aren’t allowed. This account was disabled for misuse."}]},
 {title:"Account sharing",subs:[
-{sub:"Using someone else's account",text:"Sharing this account, or using an account that belongs to someone else, is not permitted. This account was disabled because it was used by someone other than its owner."}]},
+{sub:"Using someone else's account",text:"Sharing an account or using someone else’s isn’t allowed. This account was disabled for that."}]},
 {title:"Suspicious sign-in activity",subs:[
-{sub:"Repeated failed sign-ins",text:"Repeated failed sign-in attempts were detected on this account. It has been disabled until the activity is reviewed."},
-{sub:"Sign-ins from unusual locations",text:"Sign-ins from unusual locations were detected on this account. It has been disabled until the activity is reviewed."}]},
+{sub:"Repeated failed sign-ins",text:"Repeated failed sign-ins were detected. The account is disabled until the activity is reviewed."},
+{sub:"Sign-ins from unusual locations",text:"Sign-ins from unusual locations were detected. The account is disabled until the activity is reviewed."}]},
 {title:"Off-task use during school hours",subs:[
-{sub:"Using WHWai during school hours",text:"This account was disabled for using WHWai during school hours."}]},
+{sub:"Using WHWai during school hours",text:"This account was disabled for use during school hours."}]},
 {title:"Harassment or harmful content",subs:[
-{sub:"Targeting people",text:"Harassing or threatening others through WHWai is not permitted. This account was disabled for targeting another person."},
-{sub:"Sharing harmful content",text:"Sharing harmful, hateful, or explicit content through WHWai is not permitted. This account was disabled for sharing content that breaks these rules."}]},
+{sub:"Targeting people",text:"Harassment and threats aren’t allowed. This account was disabled for targeting someone."},
+{sub:"Sharing harmful content",text:"Harmful, hateful, or explicit content isn’t allowed. This account was disabled for sharing it."}]},
 {title:"Accessing other accounts",subs:[
-{sub:"Trying to view or sign in to other accounts",text:"Attempting to access, view, or sign in to another person's account is not permitted. This account was disabled for attempting to access other accounts."}]},
+{sub:"Trying to view or sign in to other accounts",text:"Viewing or signing in to someone else’s account isn’t allowed. This account was disabled for that."}]},
 {title:"Automated or excessive use",subs:[
-{sub:"Bots or scripts",text:"Using bots, scripts, or other automated tools with WHWai is not permitted. This account was disabled for automated use."},
-{sub:"Excessive use",text:"Overloading WHWai with excessive requests is not permitted. This account was disabled because its use exceeded what the service allows."}]},
+{sub:"Bots or scripts",text:"Bots, scripts, and other automated tools aren’t allowed. This account was disabled for automated use."},
+{sub:"Excessive use",text:"Excessive requests aren’t allowed. This account was disabled for exceeding service limits."}]},
 {title:"Terms violation",subs:[
 {sub:"General violation",text:"Violating WHWai's Terms of Use is not permitted. This account was disabled for breaking those terms."}]},
 {title:"Security check",subs:[
-{sub:"Required before use",text:"This account needs a security check before it can be used again. It has been disabled until the check is complete."}]}
+{sub:"Required before use",text:"This account needs a security check before it can be used again."}]}
 ];
 const DISABLE_DATA_RADIOS={label:"Chats",items:[{value:"keep",label:"Keep",hint:"Stay on the account. No download.",checked:true},{value:"download",label:"Download only",hint:"They can download them. Chats stay."},{value:"download_delete",label:"Download, then delete",hint:"Deleted after they download."},{value:"delete",label:"Delete now",hint:"Deleted immediately. Can’t be undone."}]};
 function reasonRadioHtml(v,label,sel){return '<label class="radio-row reason-option"><input type="radio" name="dis-preset" value="'+escapeAttr(v)+'"'+(sel===v?" checked":"")+'><span>'+esc(label)+'</span></label>'}
@@ -3905,7 +3905,7 @@ function adminReasonHtml(i){
 async function runDisableAction(action,targetId){
  const edit=action==="edit_reason";
  const row=(adminData&&adminData.accounts||[]).find(a=>a.id===targetId),cur=row&&row.disabledInfo?row.disabledInfo:null;
- const accepted=await appConfirm({title:edit?"Edit the disable reason?":"Disable account?",message:edit?"The account stays disabled. The updated reason appears on their sign-in screen.":"They won’t be able to use WHWai. The reason and any return date you set will appear on their sign‑in screen.",confirmLabel:edit?"Save reason":"Disable",danger:!edit,extraHtml:(!edit&&row&&row.role==="admin"?adminDisableNoteHtml(row):"")+disableFormHtml(cur)+(edit?"":'<div class="reenable-card browsers-card"><label class="switch-row reenable-row"><span><strong>Disable browsers</strong><small>Blocks every browser they are signed into.</small></span><input type="checkbox" id="dis-browsers"><span class="switch-ui"></span></label></div>'),onRender:wireDisableForm,radios:edit?null:DISABLE_DATA_RADIOS});
+ const accepted=await appConfirm({title:edit?"Edit the disable reason?":"Disable account?",message:edit?"Still disabled. The new reason shows on their sign-in screen.":"They can’t use WHWai. Their sign-in screen shows the reason and any return date.",confirmLabel:edit?"Save reason":"Disable",danger:!edit,extraHtml:(!edit&&row&&row.role==="admin"?adminDisableNoteHtml(row):"")+disableFormHtml(cur)+(edit?"":'<div class="reenable-card browsers-card"><label class="switch-row reenable-row"><span><strong>Disable browsers</strong><small>Blocks every browser they are signed into.</small></span><input type="checkbox" id="dis-browsers"><span class="switch-ui"></span></label></div>'),onRender:wireDisableForm,radios:edit?null:DISABLE_DATA_RADIOS});
  if(!accepted){if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");return}
  if(modal.hidden||currentSettingsView!=="app-confirm")return;
  const picked=document.querySelector('input[name="app-confirm-radio"]:checked');const dataMode=picked?picked.value:"keep";
@@ -3919,7 +3919,7 @@ async function runAdminAccountAction(action,targetId){
  if(action==="disable"||action==="edit_reason")return runDisableAction(action,targetId);
  if(action==="disable_browser"||action==="edit_browser_reason")return runBrowserAction(action,targetId);
  if(action==="flag")return runFlagAccount(targetId);
- const choices={enable_browser:{title:"Enable browser?",message:"This browser will be able to use WHWai again.",label:"Enable",danger:false},enable:{title:"Enable account?",message:"This account will be allowed to sign in again.",label:"Enable",danger:false},reset_password:{title:"Reset password?",message:"They get a one-time password that replaces the current one and expires in 72 hours. All their sessions end.",label:"Reset password"},force_signout:{title:"Sign out everywhere?",message:"Every active session for this account will end.",label:"Sign out everywhere"},promote:{title:"Make administrator?",message:"They will get access to the admin panel.",label:"Make admin"},demote:{title:"Remove admin access?",message:"They will lose access to the admin panel.",label:"Remove admin"},delete:{title:"Delete account permanently?",message:"The account and its saved chats on the server will be deleted. This can’t be undone.",label:"Delete account"}};
+ const choices={enable_browser:{title:"Enable browser?",message:"This browser will be able to use WHWai again.",label:"Enable",danger:false},enable:{title:"Enable account?",message:"This account will be allowed to sign in again.",label:"Enable",danger:false},reset_password:{title:"Reset password?",message:"A one-time password replaces the current one and expires in 72 hours. Their sessions end.",label:"Reset password"},force_signout:{title:"Sign out everywhere?",message:"Their sessions end.",label:"Sign out everywhere"},promote:{title:"Make administrator?",message:"They will get access to the admin panel.",label:"Make admin"},demote:{title:"Remove admin access?",message:"They will lose access to the admin panel.",label:"Remove admin"},delete:{title:"Delete account permanently?",message:"Their account and chats are deleted. This can’t be undone.",label:"Delete account"}};
  const choice=choices[action];if(!choice)return;
  const accepted=await appConfirm({title:choice.title,message:choice.message,confirmLabel:choice.label,danger:choice.danger!==false,input:choice.input,radios:choice.radios});
  const reason=(choice.input&&$("app-confirm-input"))?$("app-confirm-input").value.trim():"";
