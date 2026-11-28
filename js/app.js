@@ -510,7 +510,44 @@ window.addEventListener("resize",alignJump);
 chatEl.parentElement.appendChild(jumpBtn);
 chatEl.addEventListener("scroll",updateJump,{passive:true});
 // Draws a reply a little at a time, one frame at a time, so it stays smooth and never rebuilds the whole message on a timer.
+/* Mobile: the finished reply is rendered once, then its words fade in one by one (no re-render per frame). */
+function mobileRevealOn(){return !!(window.matchMedia&&matchMedia("(max-width:640px)").matches)&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)}
+function wrapRevealWords(root){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[],spans=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{
+  if(!node.nodeValue.trim())return;
+  const frag=document.createDocumentFragment();
+  node.nodeValue.split(/(\s+)/).forEach(part=>{
+   if(!part)return;
+   if(/^\s+$/.test(part)){frag.appendChild(document.createTextNode(part));return}
+   const sp=document.createElement("span");sp.className="tk";sp.textContent=part;spans.push(sp);frag.appendChild(sp);
+  });
+  node.parentNode.replaceChild(frag,node);
+ });
+ return spans;
+}
+async function typeOutMobile(el,full,signal,isStale){
+ cancelAnimationFrame(jumpAnim);
+ el.innerHTML=md(full);
+ const spans=wrapRevealWords(el),total=spans.length;
+ const dur=Math.min(1500,Math.max(400,total*12)),step=Math.max(2,Math.ceil(total/100));
+ const start=performance.now();let shown=0;
+ while(shown<total){
+  if(isStale()||(signal&&signal.aborted))return false;
+  const target=Math.floor((performance.now()-start)/dur*total);
+  const next=Math.min(total,Math.max(shown+1,Math.min(target,shown+step)));
+  for(;shown<next;shown++)spans[shown].classList.add("tk-in");
+  if(followOn||near())followBottom();
+  updateJump();
+  await nextFrame();
+ }
+ spans.forEach(sp=>sp.classList.add("tk-in"));
+ if(followOn){toBottom();setTimeout(()=>{if(followOn)toBottom()},260)}
+ return !isStale();
+}
 async function typeOut(el,full,signal,isStale){
+ if(mobileRevealOn())return typeOutMobile(el,full,signal,isStale);
  cancelAnimationFrame(jumpAnim);
  const tokens=full.split(/(\s+)/),dur=Math.min(1500,Math.max(400,tokens.length*6)),step=Math.max(4,Math.ceil(tokens.length/100));
  const start=performance.now();let shown=0;
