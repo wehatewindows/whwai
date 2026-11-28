@@ -3594,7 +3594,7 @@ async function selfReenable(kind){
  }catch(err){toast(err&&err.payload&&err.payload.message||"Couldn't re-enable that.",{retry:()=>selfReenable(kind)})}
 }
 function adminDisableNoteHtml(row){
- return '<div class="admin-disable-note"><p class="sm">Demote this admin first. A disabled admin can still sign in.</p>'+(row.isBootstrap?'<p class="sm">The bootstrap admin can\'t be demoted.</p>':'<button type="button" class="pbtn" id="dis-demote" data-demote-target="'+escapeAttr(row.id)+'">Demote admin first</button>')+'</div>';
+ return '<div class="admin-disable-note"><p class="sm">Demote this admin to fully disable them. Until then, disabling only blocks sign-in for testing.</p>'+(row.isBootstrap?'<p class="sm">The bootstrap admin can\'t be demoted.</p>':'<button type="button" class="pbtn" id="dis-demote" data-demote-target="'+escapeAttr(row.id)+'">Demote admin first</button>')+'</div>';
 }
 async function demoteFromDisable(targetId){
  resolvePendingConfirmation(false);
