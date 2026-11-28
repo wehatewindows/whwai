@@ -484,21 +484,21 @@ function flickToBottom(){
 ["wheel","touchstart","pointerdown"].forEach(ev=>chatEl.addEventListener(ev,()=>cancelAnimationFrame(jumpAnim),{passive:true}));
 chatEl.addEventListener("wheel",()=>{followOn=false},{passive:true});
 chatEl.addEventListener("touchmove",()=>{followOn=false},{passive:true});
-chatEl.addEventListener("scroll",()=>{if(!followOn&&near())followOn=true},{passive:true});
+chatEl.addEventListener("scroll",()=>{if(!followOn&&near()&&performance.now()-lastUserScroll<500)followOn=true},{passive:true});
 chatEl.addEventListener("wheel",e=>{lastUserScroll=performance.now();if(e.deltaY<0)pinnedBottom=false},{passive:true});
 chatEl.addEventListener("touchstart",e=>{lastUserScroll=performance.now();touchY=e.touches[0]?e.touches[0].clientY:null},{passive:true});
 chatEl.addEventListener("touchmove",e=>{const y=e.touches[0]?e.touches[0].clientY:null;if(touchY!==null&&y!==null&&y>touchY)pinnedBottom=false;touchY=y},{passive:true});
 chatEl.addEventListener("keydown",()=>{lastUserScroll=performance.now()},{passive:true});
 chatEl.addEventListener("scroll",()=>{
  if(chatEl.clientHeight===0)return;
- if(near())pinnedBottom=true;else if(performance.now()-lastUserScroll<500)pinnedBottom=false;
+ if(near()&&(!busy||performance.now()-lastUserScroll<500))pinnedBottom=true;else if(performance.now()-lastUserScroll<500)pinnedBottom=false;
 },{passive:true});
 // Holds the view at the bottom while it is pinned. Skips frames during the flick and when the chat is hidden.
 function keepPinned(){if(pinnedBottom&&chatEl.clientHeight>0&&performance.now()>flickUntil&&chatEl.scrollTop+chatEl.clientHeight<chatEl.scrollHeight-1)chatEl.scrollTop=chatEl.scrollHeight}
 new ResizeObserver(keepPinned).observe(chatEl);
 new MutationObserver(()=>requestAnimationFrame(keepPinned)).observe(chatEl,{childList:true,subtree:true,characterData:true});
 chatEl.addEventListener("load",keepPinned,true);
-jumpBtn.onclick=()=>flickToBottom();
+jumpBtn.onclick=()=>{followOn=true;pinnedBottom=true;flickToBottom()};
 // Centres the jump button above the blue orb, wherever the orb sits on this screen size.
 function alignJump(){
  const orb=$("orb"),host=jumpBtn.parentElement;if(!orb||!host)return;
@@ -548,7 +548,7 @@ async function typeOutReveal(el,full,signal,isStale){
   const next=Math.min(total,Math.max(shown+1,Math.min(target,shown+step)));
   for(;shown<next;shown++)spans[shown].classList.add("tk-in");
   fitRevealHeight(el,spans,shown);
-  if(followOn||near())followBottom();
+  if(followOn)followBottom();
   updateJump();
   await nextFrame();
  }
@@ -566,7 +566,7 @@ async function typeOut(el,full,signal,isStale){
   const target=Math.floor((performance.now()-start)/dur*tokens.length);shown=Math.min(tokens.length,Math.max(shown+1,Math.min(target,shown+step)));
   // The bubble grows with its text. Animating its height here lagged behind the text and clipped it.
   el.innerHTML=md(tokens.slice(0,shown).join(""));
-  if(followOn||near())followBottom();
+  if(followOn)followBottom();
   updateJump();
   await nextFrame();
  }
@@ -1041,7 +1041,7 @@ function renderChat(fresh){
  if(fresh){const ms=chatEl.querySelectorAll(".msg");ms[ms.length-1].classList.add("fresh")}
  const newest=[...chatEl.querySelectorAll(".msg")].pop();[...chatEl.querySelectorAll(".chart-retry")].forEach(x=>{if(newest&&x.closest(".msg")===newest)x.onclick=regen;else x.remove()});
  if(switching)pinnedBottom=true;
- if(fresh)flickToBottom();else if(switching||pinnedBottom||(wasNear&&busy))toBottom();else chatEl.scrollTop=prevTop;
+ if(fresh)flickToBottom();else if(switching||pinnedBottom)toBottom();else chatEl.scrollTop=prevTop;
  updateJump();
 }
 const plain=t=>t.replace(/\*\*(.+?)\*\*/g,"$1").replace(/^[-*] /gm,"\u2022 ");
@@ -1456,7 +1456,7 @@ async function retitle(id){
 }
 async function answer(c,q){
  const run=++answerRunId,controller=new AbortController(),startedAt=performance.now();let fastReply=false;
- followOn=true;responseWasStopped=false;activeAnswerController=controller;setBusy(true);
+ followOn=false;pinnedBottom=false;responseWasStopped=false;activeAnswerController=controller;setBusy(true);
  const tmp=document.createElement("div");tmp.className="msg dim fresh";tmp.setAttribute("role","status");
  const activeModelName=(availableModels.find(m=>m.id===selectedModelId())||availableModels[0]||{name:"WHWai"}).name;const thinkingLines=[activeModelName+" is thinking…",activeModelName+" is working on it…",activeModelName+" is putting it together…",activeModelName+" is checking that…",activeModelName+" is almost there…",activeModelName+" is working…"];
  const rareThinkingLines=["idk ask chatgpt","The tiny calculators are meeting…","Consulting the office plant…","My last two neurons are syncing…","The pixels are negotiating…"];
