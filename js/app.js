@@ -1223,7 +1223,9 @@ function afterWrongCode(){
  if(accessBoxWrap.hidden){accessInput.select();return}
  accessBoxes.forEach(b=>{b.value=""});accessInput.value="";accessBoxes[0].focus();
 }
-function setBox(i,ch){accessBoxes[i].value=ch;accessInput.value=readBoxes();autoSubmitBoxes()}
+/* Removes the incorrect-code message once the user starts entering again. */
+function clearCodeError(){const e=accessForm.nextElementSibling;if(e&&e.classList.contains("field-err"))e.remove();accessBoxWrap.classList.remove("has-err");accessBoxWrap.removeAttribute("aria-invalid")}
+function setBox(i,ch){clearCodeError();accessBoxes[i].value=ch;accessInput.value=readBoxes();autoSubmitBoxes()}
 /* Once every box is filled, the code is checked without pressing a button. */
 function autoSubmitBoxes(){const n=boxCount();if(accessBoxWrap.hidden||accessBusy||!n)return;if(readBoxes().length===n)accessForm.requestSubmit()}
 /* Text entered at box i (a paste): fills from there, up to the code length. */
