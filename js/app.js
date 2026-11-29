@@ -1290,7 +1290,7 @@ function showBrowserDisabled(info){
   showAccountDisabled(info.message||"",info);
   $("gate-download").hidden=true;$("gate-actions").hidden=false;
   const body=$("gate-body");
-  if(body){body.insertAdjacentHTML("beforeend",'<p class="gate-reason-text">This browser is also disabled.</p>')}
+  if(body){body.insertAdjacentHTML("beforeend",'<p class="gate-reason-text">This browser is disabled.</p>')}
   return;
  }
  if(browserDisabledGate)return;
@@ -1330,7 +1330,7 @@ async function downloadDisabledData(){
   let deleted=false;try{const done=await post({action:"account_disabled_done",sessionToken:disabledSessionToken});deleted=!!(done&&done.deleted)}catch(e){}
   st.textContent=deleted?"Your download is ready. Your chats have been removed from your account.":"Your download is ready.";
   if(deleted)btn.hidden=true;else{btn.disabled=false;btn.textContent="Download again"}
- }catch(e){st.textContent="We couldn't prepare your download. Please try again.";btn.disabled=false}
+ }catch(e){st.textContent="Couldn't prepare your download. Try again.";btn.disabled=false}
 }
 try{if(localStorage.getItem(ACCESS_OFF_KEY)==="1"){accessRequired=false;openApp()}else{document.body.classList.add("access-locked")}}catch(e){document.body.classList.add("access-locked")}
 accessForm.addEventListener("submit",async e=>{e.preventDefault();const code=accessInput.value.trim();if(!code)return;accessButton.disabled=true;accessError.hidden=true;accessError.textContent="";try{if(!API_URL)throw new Error("backend");const result=await post({action:"access_check",code,deviceId:getDeviceId()});if(result&&result.aiEnabled===false){showAIDisabled();return}
@@ -2468,7 +2468,7 @@ async function syncAccountChatsNow(){if(selfDisabledInfo||!gatesPassed())return;
    clearAccountSession();accountMergePendingToast=false;renderList();renderChat();toast("Your sign-in expired. Your chats are still saved on this device. Sign in again to sync them.",{act:{icon:"log-in",label:"Sign in",run:()=>openSettings(()=>renderAccountAuth("login"))}});
   }else if(e&&e.message==="password_change_required"){
    if(accountSession&&accountSession.user)accountSession.user.mustChange=true;renderRequiredPasswordChange();
-  }else{accountSyncAgain=true;accountSyncFailed=true;scheduleSyncRetry();renderChat();if(!modal.hidden&&currentSettingsView==="account")updateAccountSyncStatus("Offline or unable to sync right now. Your local changes remain saved.")}
+  }else{accountSyncAgain=true;accountSyncFailed=true;scheduleSyncRetry();renderChat();if(!modal.hidden&&currentSettingsView==="account")updateAccountSyncStatus("Can't sync. Your changes are saved on this device.")}
  }finally{
   accountSyncing=false;renderSyncStatus();
   if(localRevision!==revision||accountSyncAgain)scheduleAccountSync();
@@ -2479,7 +2479,7 @@ function accountAvatarHtml(){const u=accountSession&&accountSession.user||{};con
 function profileColorHtml(){const u=accountSession&&accountSession.user||{};const cur=u.profileColor||"#3f6ce0";const initial=String(u.username||"?").charAt(0).toUpperCase();return '<div class="pc-block"><button type="button" class="pc-avatar" id="pc-avatar" aria-expanded="false" aria-controls="pc-options" aria-label="Change profile color" style="background:'+esc(cur)+'"><span>'+esc(initial)+'</span><span class="pc-pencil" aria-hidden="true">'+ic('pencil',15,2)+'</span></button><div class="pc-options" id="pc-options" hidden><span class="pc-label">Profile color</span><div class="pc-swatches">'+PROFILE_COLORS.map(c=>'<button type="button" class="pc-sw'+(c===cur?' on':'')+'" data-color="'+c+'" style="background:'+c+'" aria-label="Color '+c+'" aria-pressed="'+(c===cur)+'"></button>').join("")+'</div></div></div>'}
 function wireProfileColors(){const av=$("pc-avatar"),opts=$("pc-options");if(av&&opts)av.onclick=()=>{const open=opts.hidden;opts.hidden=!open;av.setAttribute("aria-expanded",String(open))};document.querySelectorAll(".pc-sw").forEach(btn=>{btn.onclick=async()=>{const color=btn.dataset.color,previous=(accountSession&&accountSession.user&&accountSession.user.profileColor)||"#3f6ce0";document.querySelectorAll(".pc-sw").forEach(x=>{x.classList.toggle("on",x===btn);x.setAttribute("aria-pressed",String(x===btn))});if(av)av.style.background=color;try{const r=await post({action:"account_profile_color",sessionToken:accountSession.token,color});if(!r||!r.ok)throw new Error("failed");accountSession.user.profileColor=r.profileColor;if(adminData&&adminData.accounts){const me=adminData.accounts.find(x=>x.username===accountSession.user.username);if(me)me.profileColor=r.profileColor}renderSyncStatus();toast("Profile color updated",{undo:async()=>{try{const r=await post({action:"account_profile_color",sessionToken:accountSession.token,color:previous});if(!r||!r.ok)throw new Error("failed");accountSession.user.profileColor=r.profileColor;if(av)av.style.background=previous;document.querySelectorAll(".pc-sw").forEach(x=>{x.classList.toggle("on",x.dataset.color===previous);x.setAttribute("aria-pressed",String(x.dataset.color===previous))});renderSyncStatus();toast("Changes undone.")}catch(e){toast("Couldn't undo that. Try again.")}}})}catch(e){if(av)av.style.background=previous;toast("Couldn't save the color. Try again.",{retry:()=>btn.click()})}}})}
 function profileStateText(){if(accountSyncing)return "Syncing chats…";if(navigator.onLine===false||accountSyncFailed)return "Offline · saved on this device";if(accountLastSync)return "Chats synced · "+new Date(accountLastSync).toLocaleTimeString();return "Not synced yet"}
-function renderProfileMenu(){const menu=$("profile-menu");if(!menu||!accountSession||!accountSession.user)return;menu.innerHTML='<div class="pm-head"><strong>'+esc(accountSession.user.username)+'</strong><span>'+esc(profileStateText())+'</span></div><button class="pm-item" id="pm-sync" type="button"'+(accountSyncing?' disabled':'')+'>'+(accountSyncing?'Syncing…':'Sync now')+'</button><button class="pm-item" id="pm-settings" type="button">Account settings</button>';const doSync=async()=>{await syncAccountChatsNow();renderProfileMenu();toast(accountSyncFailed?"Couldn't sync right now. Your chats are saved on this device.":"Chats synced",accountSyncFailed?{retry:doSync}:{})};$("pm-sync").onclick=doSync;$("pm-settings").onclick=()=>{hideProfileMenu();openSettings(isDeskSettings()?null:()=>renderAccount())}}
+function renderProfileMenu(){const menu=$("profile-menu");if(!menu||!accountSession||!accountSession.user)return;menu.innerHTML='<div class="pm-head"><strong>'+esc(accountSession.user.username)+'</strong><span>'+esc(profileStateText())+'</span></div><button class="pm-item" id="pm-sync" type="button"'+(accountSyncing?' disabled':'')+'>'+(accountSyncing?'Syncing…':'Sync now')+'</button><button class="pm-item" id="pm-settings" type="button">Account settings</button>';const doSync=async()=>{await syncAccountChatsNow();renderProfileMenu();toast(accountSyncFailed?"Couldn't sync. Your chats are saved on this device.":"Chats synced",accountSyncFailed?{retry:doSync}:{})};$("pm-sync").onclick=doSync;$("pm-settings").onclick=()=>{hideProfileMenu();openSettings(isDeskSettings()?null:()=>renderAccount())}}
 function hideProfileMenu(){hideEl($("profile-menu"))}
 function togglePanel(panel,btn,replay){const open=panel.hidden;open?showEl(panel):hideEl(panel);btn.setAttribute("aria-expanded",String(open));if(open&&replay){const ol=panel.querySelector(".steps");if(ol){ol.classList.remove("play");void ol.offsetWidth;ol.classList.add("play")}}}
 // The thought process is shown only when it adds something: a web search ran, sources were used, or the reasoning is long. Simple questions show no thought process.
@@ -2669,7 +2669,7 @@ function makeChatExport(source,fromServer,opts){
    "- chats/: one readable text file for each chat, showing its group and whether the AI ended it.\n"+
    "- README.txt: this file, with export details and limitations.\n\n"+
    "Source and scope\n"+
-   (fromServer?"This ZIP was created in your browser from the chats saved on your WHWai account. Deleted-chat markers are not included.\n\n":"This ZIP is created locally in your browser and contains the chats currently stored on this device. It is not fetched directly from the WHWai server. When signed in, the local copy may differ from your account copy until account syncing completes. Return to WHWai and wait for account syncing before exporting if you need the latest account changes. Deleted-chat markers are not included.\n\n")+
+   (fromServer?"This ZIP was created in your browser from the chats saved on your WHWai account. Deleted-chat markers are not included.\n\n":"This ZIP is created locally in your browser and contains the chats stored on this device. It is not fetched directly from the WHWai server. When signed in, the local copy may differ from your account copy until account syncing completes. Return to WHWai and wait for account syncing before exporting if you need the latest account changes. Deleted-chat markers are not included.\n\n")+
    "Keep this file private\n"+
    "Anyone who obtains the ZIP or an extracted text file may be able to read the conversations. Store it in a private location.\n"
  }];
@@ -2707,7 +2707,7 @@ async function exportLocalData(){
   writeExportCooldown(Date.now()+EXPORT_COOLDOWN_MS);
   const st=$("export-status");if(st)st.textContent="Your ZIP is ready. The 10-minute cooldown has started.";
  }catch(e){
-  const st=$("export-status");if(st)st.textContent="Could not prepare the ZIP. Please try again.";
+  const st=$("export-status");if(st)st.textContent="Couldn't prepare the ZIP. Try again.";
  }finally{exportingData=false;updateExportStatus()}
 }
 async function readBackupFile(file){
@@ -2757,7 +2757,7 @@ function renderDataManagement(){
  $("modal-title").textContent="Manage your data";
  const exportIcon=ic('download',19,1.8);
  const localIcon=ic('trash-2',19,1.8);
- mbody.innerHTML=`<p class="sm">Chats saved in this browser. Account chats also stay on the server.</p>
+ mbody.innerHTML=`<p class="sm">Chats are saved in this browser. Account chats are stored on the server.</p>
   <div class="data-tools-list">
    <button class="data-tool" id="open-export-info" type="button"><span class="tool-icon">${exportIcon}</span><span class="tool-copy"><strong>Download chats</strong><small>Save a ZIP backup of chats, groups, and settings.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button>
    <button class="data-tool" id="open-import-backup" type="button"><span class="tool-icon">${ic('upload',19,1.8)}</span><span class="tool-copy"><strong>Import chats</strong><small>Restore from a JSON or ZIP backup.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button>
@@ -2977,7 +2977,7 @@ function applyLoginChats(result){
  if(accountSession&&accountSession.user&&accountSession.user.mustChange)renderRequiredPasswordChange();
  else if(!modal.hidden&&currentSettingsView==="account-auth")renderAccount();
 }
-function showAccountAuthError(message,field){const text=message||"The account action could not be completed.";const el=mbody.querySelector("#account-auth-error");if(field&&window.fieldError){if(el)el.hidden=true;window.fieldError(field,text,true);return}if(el){el.textContent=text;el.hidden=false}else setMsg(text)}
+function showAccountAuthError(message,field){const text=message||"The account action couldn't be completed.";const el=mbody.querySelector("#account-auth-error");if(field&&window.fieldError){if(el)el.hidden=true;window.fieldError(field,text,true);return}if(el){el.textContent=text;el.hidden=false}else setMsg(text)}
 let buildIdCache="",buildIdLoading=null,buildIdShown=false;
 // Short ID of the latest commit on main (the version the app is built from). Public GitHub API, no user data sent.
 function loadBuildId(){
@@ -3261,7 +3261,7 @@ function renderAccountAuth(mode){
  form.onsubmit=async e=>{
   e.preventDefault();const rawUser=mbody.querySelector("#account-username").value.trim(),username=signup?rawUser:rawUser.toLowerCase(),password=mbody.querySelector("#account-password").value;
   if(signup?!/^[a-z0-9]{3,20}$/.test(rawUser):!/^[a-z0-9_]{3,20}$/.test(username)){showAccountAuthError(signup?"Use 3–20 characters: lowercase letters and numbers only.":"Use 3–20 characters: lowercase letters, numbers, or underscores.",mbody.querySelector("#account-username"));return}
-  if(signup&&password!==mbody.querySelector("#account-password-confirm").value){showAccountAuthError("The passwords do not match.",mbody.querySelector("#account-password-confirm"));return}
+  if(signup&&password!==mbody.querySelector("#account-password-confirm").value){showAccountAuthError("Passwords don't match.",mbody.querySelector("#account-password-confirm"));return}
   const submit=mbody.querySelector("#account-auth-submit");submit.disabled=true;submit.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>'+(signup?"Creating…":"Signing in…");
   try{
    if(signup&&!($("breach-ack")&&$("breach-ack").checked)&&await breachCount_(password).catch(()=>0)>0)throw Object.assign(new Error("breached_password_confirm"),{payload:{error:"breached_password_confirm",message:"This password appeared in a data breach. Tick the box to keep it anyway."}});
@@ -3293,7 +3293,7 @@ function renderAccount(){
  if(!accountSession||!accountSession.token){renderSettings();return}
  if(!accountSession.user){
   const failed=accountReady;
-  mbody.innerHTML='<p class="sm" role="status">'+(failed?"Can't reach your account right now. It will load when the connection is back.":"Checking your account session…")+'</p>'+(failed?"":acctSkeletonHtml())+'<div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button></div>';
+  mbody.innerHTML='<p class="sm" role="status">'+(failed?"Can't reach your account. It loads when you're back online.":"Checking your account session…")+'</p>'+(failed?"":acctSkeletonHtml())+'<div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button></div>';
   $("account-back").onclick=renderSettings;return;
  }
  const u=accountSession.user;
@@ -3310,7 +3310,7 @@ function renderPasswordChange(required){
  currentSettingsView=required?"password-required":"password-change";settingsLock=required?{hint:"Set a new password to continue.",valid:()=>!!(accountSession&&accountSession.user&&accountSession.user.mustChange)}:null;$("modal-title").textContent=required?"Set a new password":"Change password";
  mbody.innerHTML=`<p class="sm">${required?"Set a new password to keep going.":"Choose a new password with at least 8 characters."}</p><form id="password-change-form" class="account-form" autocomplete="off">${required?"":'<label for="current-password">Current password</label><input id="current-password" type="password" maxlength="200" autocomplete="current-password" required>'}<label for="new-password">New password</label><input id="new-password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><label for="new-password-confirm">Confirm new password</label><input id="new-password-confirm" type="password" minlength="8" maxlength="200" autocomplete="new-password" required><p class="access-error" id="password-change-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar">${required?"":'<button type="button" class="pbtn" id="password-cancel">Cancel</button>'}<button type="submit" class="pbtn" id="password-change-submit">Save password</button></div></form>`;
  enhanceAuthForm(true,{pw:"new-password",pc:"new-password-confirm"});const form=$("password-change-form");if(!required)$("password-cancel").onclick=renderAccount;
- form.onsubmit=async e=>{e.preventDefault();const next=$("new-password").value,confirmPassword=$("new-password-confirm").value;if(next.length<8){passwordError("Choose a password with at least 8 characters.",$("new-password"));return}if(next!==confirmPassword){passwordError("The passwords do not match.",$("new-password-confirm"));return}
+ form.onsubmit=async e=>{e.preventDefault();const next=$("new-password").value,confirmPassword=$("new-password-confirm").value;if(next.length<8){passwordError("Choose a password with at least 8 characters.",$("new-password"));return}if(next!==confirmPassword){passwordError("Passwords don't match.",$("new-password-confirm"));return}
   const b=$("password-change-submit");b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
   try{if(!($("breach-ack")&&$("breach-ack").checked)&&await breachCount_(next).catch(()=>0)>0)throw Object.assign(new Error("breached_password_confirm"),{payload:{error:"breached_password_confirm",message:"This password appeared in a data breach. Tick the box to keep it anyway."}});
    const user=accountSession.user||{},currentPw=required?"":($("current-password")?$("current-password").value:"");
@@ -3604,14 +3604,14 @@ function paintAdminTab(){document.querySelectorAll("body > .admin-filter-menu").
  mbody.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===adminTab));
  if(adminTab==="site")paintAdminSite(box);else if(adminTab==="accounts")paintAdminAccounts(box);else if(adminTab==="usage")paintAdminUsage(box);else if(adminTab==="flags")paintAdminFlags(box);else paintAdminAudit(box);
  if(selfDisabledInfo&&(selfDisabledInfo.account||selfDisabledInfo.browser)){box.insertAdjacentHTML("afterbegin",selfDisabledBannerHtml());wireSelfBanner(box.querySelector(".self-disabled-banner"))}
- if(adminData.problems&&adminData.problems.length)box.insertAdjacentHTML("afterbegin",'<p class="access-error" role="status">Some admin data could not load: '+adminData.problems.map(p=>esc(p.part+" – "+p.error)).join("; ")+'</p>');
+ if(adminData.problems&&adminData.problems.length)box.insertAdjacentHTML("afterbegin",'<p class="access-error" role="status">Some admin data didn’t load: '+adminData.problems.map(p=>esc(p.part+" – "+p.error)).join("; ")+'</p>');
 }
 function selfDisabledBannerHtml(){
  const s=selfDisabledInfo,acct=s.account,br=s.browser;
  let h='<section class="self-disabled-banner" role="status"><strong>'+(acct?"Your account is disabled":"This browser is disabled")+'</strong>';
  if(acct&&(acct.reasonTitle||acct.reason))h+='<p class="sm">Reason: '+esc(acct.reasonTitle||"Custom reason")+(acct.reason?' · '+esc(acct.reason):'')+'</p>';
  if(acct&&acct.reenableAt)h+='<p class="sm">Re-enables '+esc(hstText(acct.reenableAt))+'</p>';
- if(acct&&br)h+='<p class="sm">This browser is also disabled.</p>';
+ if(acct&&br)h+='<p class="sm">This browser is disabled.</p>';
  h+='<div class="admin-account-actions">'+(acct?'<button type="button" class="pbtn" data-self-reenable="account">Re-enable my account</button>':'')+(br?'<button type="button" class="pbtn" data-self-reenable="browser">Re-enable this browser</button>':'')+'</div></section>';
  return h;
 }
@@ -3638,7 +3638,7 @@ async function selfReenable(kind){
  }catch(err){toast(err&&err.payload&&err.payload.message||"Couldn't re-enable that.",{retry:()=>selfReenable(kind)})}
 }
 function adminDisableNoteHtml(row){
- return '<div class="admin-disable-note"><p class="sm">Demote this admin to fully disable the account. Until then, disabling only blocks sign-in for testing.</p>'+(row.isBootstrap?'<p class="sm">The bootstrap admin can\'t be demoted.</p>':'<button type="button" class="pbtn" id="dis-demote" data-demote-target="'+escapeAttr(row.id)+'">Demote admin first</button>')+'</div>';
+ return '<div class="admin-disable-note"><p class="sm">Demote the admin to fully disable the account. Until then, disabling only blocks sign-in (testing).</p>'+(row.isBootstrap?'<p class="sm">The bootstrap admin can\'t be demoted.</p>':'<button type="button" class="pbtn" id="dis-demote" data-demote-target="'+escapeAttr(row.id)+'">Demote admin first</button>')+'</div>';
 }
 async function demoteFromDisable(targetId){
  resolvePendingConfirmation(false);
@@ -3891,10 +3891,10 @@ const DISABLE_PRESETS=[
 {title:"Accessing other accounts",subs:[
 {sub:"Trying to view or sign in to other accounts",text:"Viewing or signing in to someone else’s account isn’t allowed. This account was disabled for that."}]},
 {title:"Automated or excessive use",subs:[
-{sub:"Bots or scripts",text:"Bots, scripts, and other automated tools aren’t allowed. This account was disabled for automated use."},
-{sub:"Excessive use",text:"Excessive requests aren’t allowed. This account was disabled for exceeding service limits."}]},
+{sub:"Bots or scripts",text:"Automated use isn’t allowed. This account was disabled for it."},
+{sub:"Excessive use",text:"This account was disabled for exceeding service limits."}]},
 {title:"Terms violation",subs:[
-{sub:"General violation",text:"Violating WHWai's Terms of Use is not permitted. This account was disabled for breaking those terms."}]},
+{sub:"General violation",text:"This account was disabled for violating the Terms of Use."}]},
 {title:"Security check",subs:[
 {sub:"Required before use",text:"This account needs a security check before it can be used again."}]}
 ];
@@ -3949,7 +3949,7 @@ function adminReasonHtml(i){
 async function runDisableAction(action,targetId){
  const edit=action==="edit_reason";
  const row=(adminData&&adminData.accounts||[]).find(a=>a.id===targetId),cur=row&&row.disabledInfo?row.disabledInfo:null;
- const accepted=await appConfirm({title:edit?"Edit the reason?":"Disable account?",message:edit?"The reason stays on the sign-in screen until the account is enabled.":"Access to WHWai ends right away. The sign-in screen shows the reason and any return date.",icon:edit?"pen-line":"ban",tone:edit?"info":"danger",confirmLabel:edit?"Save reason":"Disable",danger:!edit,extraHtml:(!edit&&row&&row.role==="admin"?adminDisableNoteHtml(row):"")+disableFormHtml(cur)+(edit?"":'<div class="reenable-card browsers-card"><label class="switch-row reenable-row"><span class="card-ico tone-danger-ico" aria-hidden="true">'+ic('monitor-x',18,1.8)+'</span><span><strong>Also block the browsers</strong><small>Blocks each browser signed in to this account right now.</small></span><input type="checkbox" id="dis-browsers"><span class="switch-ui"></span></label></div>'),onRender:wireDisableForm,radios:edit?null:DISABLE_DATA_RADIOS});
+ const accepted=await appConfirm({title:edit?"Edit the reason?":"Disable account?",message:edit?"The reason stays on the sign-in screen until the account is enabled.":"Access to WHWai ends right away. The sign-in screen shows the reason and any return date.",icon:edit?"pen-line":"ban",tone:edit?"info":"danger",confirmLabel:edit?"Save reason":"Disable",danger:!edit,extraHtml:(!edit&&row&&row.role==="admin"?adminDisableNoteHtml(row):"")+disableFormHtml(cur)+(edit?"":'<div class="reenable-card browsers-card"><label class="switch-row reenable-row"><span class="card-ico tone-danger-ico" aria-hidden="true">'+ic('monitor-x',18,1.8)+'</span><span><strong>Block browsers</strong><small>Blocks the browsers this account is signed in to.</small></span><input type="checkbox" id="dis-browsers"><span class="switch-ui"></span></label></div>'),onRender:wireDisableForm,radios:edit?null:DISABLE_DATA_RADIOS});
  if(!accepted){if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");return}
  if(modal.hidden||currentSettingsView!=="app-confirm")return;
  const picked=document.querySelector('input[name="app-confirm-radio"]:checked');const dataMode=picked?picked.value:"keep";
