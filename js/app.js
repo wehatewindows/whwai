@@ -1202,6 +1202,54 @@ async function post(body,externalSignal){
 const ACCESS_STORAGE_KEY="whwai.earlyAccessUntil.v1",ACCESS_TOKEN_KEY="whwai.earlyAccessToken.v1",ACCESS_OFF_KEY="whwai.accessCodeOff.v1",ACCESS_TTL=24*60*60*1000;
 try{localStorage.removeItem(ACCESS_STORAGE_KEY);localStorage.removeItem(ACCESS_TOKEN_KEY)}catch(e){}
 const accessGate=$("access-gate"),accessCard=$("access-card"),accessTitle=$("access-title"),accessForm=$("access-form"),accessInput=$("access-code"),accessError=$("access-error"),accessButton=$("access-unlock");
+/* Early access code: six square boxes. A longer code switches to the plain text field, with the same value. */
+const ACCESS_BOXES=6;
+const accessBoxWrap=$("access-boxes"),accessBoxes=[...accessBoxWrap.querySelectorAll(".code-box")];
+const readBoxes=()=>accessBoxes.map(b=>b.value).join("");
+const writeBoxes=text=>accessBoxes.forEach((b,k)=>{b.value=String(text||"").charAt(k)});
+function codeField(){return accessBoxWrap.hidden?accessInput:accessBoxWrap}
+function setCodeMode(long){accessBoxWrap.hidden=!!long;accessInput.hidden=!long}
+function syncFromValue(){const v=accessInput.value;if(v.length>ACCESS_BOXES){setCodeMode(true);return}setCodeMode(false);writeBoxes(v)}
+function goLong(text){accessInput.value=text;setCodeMode(true);accessInput.focus();try{accessInput.setSelectionRange(text.length,text.length)}catch(e){}}
+/* Text entered at box i (a paste, or fast typing): fills from there, or switches to the text field if it is too long. */
+function fillFrom(i,text){
+ const full=accessBoxes.slice(0,i).map(b=>b.value).join("")+text;
+ if(full.length>ACCESS_BOXES){goLong(full);return}
+ writeBoxes(full);accessInput.value=full;accessBoxes[Math.min(full.length,ACCESS_BOXES-1)].focus();
+}
+function afterWrongCode(){if(accessBoxWrap.hidden){accessInput.select();return}writeBoxes("");accessInput.value="";accessBoxes[0].focus()}
+function setBox(i,ch){accessBoxes[i].value=ch;accessInput.value=readBoxes()}
+accessBoxes.forEach((box,i)=>{
+ /* Desktop and most phones: keydown does the work, so focus always moves in step with the keys. */
+ box.addEventListener("keydown",e=>{
+  if(e.key==="Backspace"){
+   e.preventDefault();
+   if(box.value){setBox(i,"");return}
+   if(i>0){accessBoxes[i-1].value="";accessInput.value=readBoxes();accessBoxes[i-1].focus()}
+   return;
+  }
+  if(e.key==="ArrowLeft"&&i>0){e.preventDefault();accessBoxes[i-1].focus();return}
+  if(e.key==="ArrowRight"&&i<ACCESS_BOXES-1){e.preventDefault();accessBoxes[i+1].focus();return}
+  if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   e.preventDefault();
+   if(/\s/.test(e.key))return;
+   if(i===ACCESS_BOXES-1&&box.value){goLong(readBoxes()+e.key);return}
+   setBox(i,e.key);
+   if(i<ACCESS_BOXES-1)accessBoxes[i+1].focus();
+  }
+ });
+ /* Virtual keyboards that report no key code: take the character that was just added. */
+ box.addEventListener("input",()=>{
+  const raw=box.value.replace(/\s+/g,"");
+  if(!raw){accessInput.value=readBoxes();return}
+  if(raw.length>1&&i===ACCESS_BOXES-1){goLong(readBoxes());return}
+  setBox(i,raw.slice(-1));
+  if(i<ACCESS_BOXES-1)accessBoxes[i+1].focus();
+ });
+ box.addEventListener("paste",e=>{e.preventDefault();const t=((e.clipboardData||window.clipboardData).getData("text")||"").replace(/\s+/g,"");if(t)fillFrom(i,t)});
+});
+syncFromValue();
+
 let aiDisabled=false,accessRequired=true,accountDisabledGate=false,accessUnlocked=false,browserDisabledGate=false;
 let appInertKey="";
 function syncAppInert(){
@@ -1334,11 +1382,11 @@ async function downloadDisabledData(){
 }
 try{if(localStorage.getItem(ACCESS_OFF_KEY)==="1"){accessRequired=false;openApp()}else{document.body.classList.add("access-locked")}}catch(e){document.body.classList.add("access-locked")}
 accessForm.addEventListener("submit",async e=>{e.preventDefault();const code=accessInput.value.trim();if(!code)return;accessButton.disabled=true;accessError.hidden=true;accessError.textContent="";try{if(!API_URL)throw new Error("backend");const result=await post({action:"access_check",code,deviceId:getDeviceId()});if(result&&result.aiEnabled===false){showAIDisabled();return}
-   if(result&&result.error==="access_locked_temporarily"){accessError.hidden=true;window.fieldError(accessInput,"Too many attempts. Wait 15 minutes and try again.",true);return}if(result&&result.ok&&result.token){unlockEarlyAccess(result.token,result.expiresAt)}else{accessError.hidden=true;window.fieldError(accessInput,"Incorrect code",true);accessInput.select()}}catch(err){accessError.hidden=true;if(err&&err.payload&&err.payload.error==="access_locked_temporarily"){window.fieldError(accessInput,"Too many attempts. Wait 15 minutes and try again.",true);return}window.fieldError(accessInput,"Unable to verify code",true)}finally{accessButton.disabled=false}});
+   if(result&&result.error==="access_locked_temporarily"){accessError.hidden=true;window.fieldError(codeField(),"Too many attempts. Wait 15 minutes and try again.",true);return}if(result&&result.ok&&result.token){unlockEarlyAccess(result.token,result.expiresAt)}else{accessError.hidden=true;window.fieldError(codeField(),"Incorrect code",true);afterWrongCode()}}catch(err){accessError.hidden=true;if(err&&err.payload&&err.payload.error==="access_locked_temporarily"){window.fieldError(codeField(),"Too many attempts. Wait 15 minutes and try again.",true);return}window.fieldError(codeField(),"Unable to verify code",true)}finally{accessButton.disabled=false}});
 (async function checkBackendStatus(){if(!API_URL){lockEarlyAccess(false);return}try{const status=await post({action:"status_check"});siteStatusAt=Date.now();setTimeout(()=>{schoolStatusReady=true;updateSchoolLock()},0);applySiteStatus(status);if(status&&status.aiEnabled===false){showAIDisabled();return}
  if(status&&status.accessRequired===false){accessRequired=false;try{localStorage.setItem(ACCESS_OFF_KEY,"1")}catch(e){}openApp();return}
  accessRequired=true;try{localStorage.removeItem(ACCESS_OFF_KEY)}catch(e){}
- const typed=accessInput.value;if(!accessUnlocked)lockEarlyAccess(false);accessInput.value=typed
+ const typed=accessInput.value;if(!accessUnlocked)lockEarlyAccess(false);accessInput.value=typed;syncFromValue()
 }catch(e){if(!accessUnlocked)lockEarlyAccess(false)}})();
 
 function applySiteStatus(status){
@@ -4057,7 +4105,7 @@ function openSettings(initialRenderer,deskSection){
 }
 function gateAdminMode(open){
  const form=$("access-admin-form"),link=$("access-admin-open");form.hidden=!open;link.hidden=!!open;accessForm.hidden=!!open||aiDisabled;accessError.hidden=true;$("access-admin-error").hidden=true;
- if(open){$("access-admin-user").focus()}else if(!aiDisabled)accessInput.focus();
+ if(open){$("access-admin-user").focus()}else if(!aiDisabled){if(accessBoxWrap.hidden)accessInput.focus();else accessBoxes[0].focus()}
 }
 $("access-admin-open").onclick=()=>gateAdminMode(true);$("access-admin-back").onclick=()=>gateAdminMode(false);
 $("access-admin-form").onsubmit=async e=>{
