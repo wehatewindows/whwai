@@ -1737,12 +1737,15 @@ html body.vela-mode .orb{--orb-a:#7f86e6;--orb-b:#5159c2;--orb-c:#3b4596;backgro
 .access-form .code-box::selection{background:transparent}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .access-form .code-box{background:#2c2c2e;color:#f2f2f2;border-color:#4a4a50}}
 :root[data-theme="dark"] .access-form .code-box{background:#2c2c2e;color:#f2f2f2;border-color:#4a4a50}
-:root[data-theme="dark"] .access-form .code-box:focus{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.25);outline:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .access-form .code-box:focus{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.3)}}
-:root[data-theme="dark"] .access-form .code-box:focus{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.3)}
+:root[data-theme="dark"] .access-form .code-box.is-cur{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.25);outline:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .access-form .code-box.is-cur{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.3)}}
+:root[data-theme="dark"] .access-form .code-box.is-cur{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.3)}
 
 /* Code boxes: left-aligned, no arrow button, spinner to the right while the code is checked */
-.access-form.boxes-mode{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+.access-form.boxes-mode{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;position:relative}
+/* In box mode the real field sits over the boxes, transparent, so tapping the boxes opens the keyboard on the same field */
+.access-form.boxes-mode #access-code{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0!important;box-shadow:none!important;outline:none!important;background:transparent;opacity:0;font-size:16px;caret-color:transparent;z-index:2}
+.access-form .code-box{pointer-events:none}
 .access-form.boxes-mode #access-unlock{display:none}
 .access-form.boxes-mode .code-boxes{flex:none;justify-content:flex-start;gap:8px}
 .access-form .access-spin{display:none;margin:0;width:18px;height:18px;border-width:2.5px;opacity:0;transition:opacity .3s ease}
@@ -1750,16 +1753,16 @@ html body.vela-mode .orb{--orb-a:#7f86e6;--orb-b:#5159c2;--orb-c:#3b4596;backgro
 .access-form.is-busy .access-spin{opacity:1}
 .access-form .code-box{transition:background-color .2s ease,border-color .2s ease,color .2s ease}
 .access-form.is-busy .code-box{pointer-events:none;background:#e4e4e8;border-color:#d6d6dc;color:#9b9ba3}
-html:not(.keyboard-nav) .access-form .code-box:focus,.access-form .code-box:focus{border-color:#4a7df0!important;box-shadow:0 0 0 3px rgba(74,125,240,.25)!important;outline:none}
+html:not(.keyboard-nav) .access-form .code-box.is-cur,.access-form .code-box.is-cur{border-color:#4a7df0!important;box-shadow:0 0 0 3px rgba(74,125,240,.25)!important;outline:none}
 /* Incorrect code: red boxes and a short shake. The wrapper itself gets no border or glow from the shared error rule. */
 .code-boxes.has-err{border-color:transparent!important;box-shadow:none!important;animation:codeShake .36s ease}
-html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box:focus{border-color:#c93434!important;box-shadow:0 0 0 3px rgba(201,52,52,.12)!important;background:#fdf1f1;color:#b52a2a}
+html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box.is-cur{border-color:#c93434!important;box-shadow:0 0 0 3px rgba(201,52,52,.12)!important;background:#fdf1f1;color:#b52a2a}
 .access-form.boxes-mode+.field-err{margin:8px 0 0}
 @keyframes codeShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 @media (prefers-reduced-motion:reduce){.code-boxes.has-err{animation:none}}
 @media (prefers-color-scheme:dark){
  :root:not([data-theme="light"]) .access-form.is-busy .code-box{background:#242426;border-color:#38383d;color:#66666c}
- :root:not([data-theme="light"]) html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,:root:not([data-theme="light"]) html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box:focus{border-color:#e05a5a!important;background:#3a2326;color:#ff9a9a}
+ :root:not([data-theme="light"]) html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,:root:not([data-theme="light"]) html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box.is-cur{border-color:#e05a5a!important;background:#3a2326;color:#ff9a9a}
 }
 :root[data-theme="dark"] .access-form.is-busy .code-box{background:#242426;border-color:#38383d;color:#66666c}
-:root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,:root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box:focus{border-color:#e05a5a!important;background:#3a2326;color:#ff9a9a}
+:root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,:root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box.is-cur{border-color:#e05a5a!important;background:#3a2326;color:#ff9a9a}
