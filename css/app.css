@@ -1726,3 +1726,5 @@ html body.vela-mode .orb{--orb-a:#7f86e6;--orb-b:#5159c2;--orb-c:#3b4596;backgro
 /* Re-enable and browser cards: icon sits beside its text */
 .reenable-card .reenable-row{justify-content:flex-start;gap:12px}
 .reenable-card .reenable-row>.card-ico+span{flex:1 1 auto;min-width:0}
+/* Mobile: model picker sits at the right of the top bar and its menu opens downward */
+@media (max-width:640px){.mbar .mwrap{position:absolute;right:var(--edge);top:50%;transform:translateY(-50%);margin:0;width:max-content}.mbar .model{max-width:none;overflow:visible;flex:none;padding:8px 12px;border-radius:999px;background:var(--bub);font-size:14px}.mbar .model span{overflow:visible}.mbar .pop{bottom:auto;top:calc(100% + 10px);right:0}}

@@ -1788,6 +1788,10 @@ list.addEventListener("scroll",closeMenu);
 document.addEventListener("click",e=>{if(!$("cmenu").contains(e.target))closeMenu()});
 $("scrim").onclick=()=>side(false);
 window.addEventListener("resize",()=>{if(!mob()){$("side").classList.remove("open");$("scrim").classList.remove("show");$("mopen").setAttribute("aria-expanded","false")}});
+/* Mobile: the model picker lives in the top bar, so it does not take up room in the message box. */
+{const mw=document.querySelector(".mwrap"),field=mw.parentNode,fieldNext=mw.nextSibling,mbarEl=document.querySelector(".mbar"),mqMobile=matchMedia("(max-width:640px)");
+ const placeModel=()=>{if(mqMobile.matches){if(mw.parentNode!==mbarEl)mbarEl.appendChild(mw)}else if(mw.parentNode!==field){field.insertBefore(mw,fieldNext&&fieldNext.parentNode===field?fieldNext:null)}};
+ placeModel();if(mqMobile.addEventListener)mqMobile.addEventListener("change",placeModel);else mqMobile.addListener(placeModel)}
 $("model").onclick=e=>{e.stopPropagation();if($("pop").hidden)hideAriesIntro(false);pop($("pop").hidden)};
 document.addEventListener("click",e=>{
  if(!$("pop").contains(e.target)&&e.target!==$("model"))pop(false);
