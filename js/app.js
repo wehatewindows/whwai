@@ -1206,26 +1206,31 @@ const accessGate=$("access-gate"),accessCard=$("access-card"),accessTitle=$("acc
 const ACCESS_BOXES=6;
 const accessBoxWrap=$("access-boxes"),accessBoxes=[...accessBoxWrap.querySelectorAll(".code-box")];
 const readBoxes=()=>accessBoxes.map(b=>b.value).join("");
-const writeBoxes=text=>accessBoxes.forEach((b,k)=>{b.value=String(text||"").charAt(k)});
+function refreshBoxes(){let n=0;while(n<ACCESS_BOXES&&accessBoxes[n].value)n++;const shown=Math.min(ACCESS_BOXES,Math.max(1,n+1));accessBoxes.forEach((b,k)=>{b.hidden=k>=shown})}
+const writeBoxes=text=>{accessBoxes.forEach((b,k)=>{b.value=String(text||"").charAt(k)});refreshBoxes()};
 function codeField(){return accessBoxWrap.hidden?accessInput:accessBoxWrap}
 function setCodeMode(long){accessBoxWrap.hidden=!!long;accessInput.hidden=!long}
-function syncFromValue(){const v=accessInput.value;if(v.length>ACCESS_BOXES){setCodeMode(true);return}setCodeMode(false);writeBoxes(v)}
+function syncFromValue(){const v=accessInput.value;const useBoxes=v.length>=3&&v.length<=ACCESS_BOXES;setCodeMode(!useBoxes);if(useBoxes)writeBoxes(v)}
+/* Keeps the field and the boxes in step after any edit, moving focus with the caret. */
+function afterEdit(){syncFromValue();if(accessBoxWrap.hidden){accessInput.focus();try{accessInput.setSelectionRange(accessInput.value.length,accessInput.value.length)}catch(e){}}}
 function goLong(text){accessInput.value=text;setCodeMode(true);accessInput.focus();try{accessInput.setSelectionRange(text.length,text.length)}catch(e){}}
 /* Text entered at box i (a paste, or fast typing): fills from there, or switches to the text field if it is too long. */
 function fillFrom(i,text){
  const full=accessBoxes.slice(0,i).map(b=>b.value).join("")+text;
  if(full.length>ACCESS_BOXES){goLong(full);return}
- writeBoxes(full);accessInput.value=full;accessBoxes[Math.min(full.length,ACCESS_BOXES-1)].focus();
+ accessInput.value=full;syncFromValue();
+ if(accessBoxWrap.hidden){accessInput.focus()}else{accessBoxes[Math.min(full.length,ACCESS_BOXES-1)].focus()}
 }
-function afterWrongCode(){if(accessBoxWrap.hidden){accessInput.select();return}writeBoxes("");accessInput.value="";accessBoxes[0].focus()}
-function setBox(i,ch){accessBoxes[i].value=ch;accessInput.value=readBoxes()}
+function afterWrongCode(){if(accessBoxWrap.hidden){accessInput.select();return}accessInput.value="";syncFromValue();accessInput.focus()}
+function setBox(i,ch){accessBoxes[i].value=ch;accessInput.value=readBoxes();refreshBoxes()}
+accessInput.addEventListener("input",()=>{const v=accessInput.value;if(v.length>ACCESS_BOXES)return;syncFromValue();if(!accessBoxWrap.hidden)accessBoxes[Math.min(v.length,ACCESS_BOXES-1)].focus()});
 accessBoxes.forEach((box,i)=>{
  /* Desktop and most phones: keydown does the work, so focus always moves in step with the keys. */
  box.addEventListener("keydown",e=>{
   if(e.key==="Backspace"){
    e.preventDefault();
-   if(box.value){setBox(i,"");return}
-   if(i>0){accessBoxes[i-1].value="";accessInput.value=readBoxes();accessBoxes[i-1].focus()}
+   if(box.value){setBox(i,"");if(accessInput.value.length<3)afterEdit();return}
+   if(i>0){accessBoxes[i-1].value="";accessInput.value=readBoxes();refreshBoxes();if(accessInput.value.length<3){afterEdit();return}accessBoxes[i-1].focus()}
    return;
   }
   if(e.key==="ArrowLeft"&&i>0){e.preventDefault();accessBoxes[i-1].focus();return}
@@ -1241,7 +1246,7 @@ accessBoxes.forEach((box,i)=>{
  /* Virtual keyboards that report no key code: take the character that was just added. */
  box.addEventListener("input",()=>{
   const raw=box.value.replace(/\s+/g,"");
-  if(!raw){accessInput.value=readBoxes();return}
+  if(!raw){accessInput.value=readBoxes();refreshBoxes();return}
   if(raw.length>1&&i===ACCESS_BOXES-1){goLong(readBoxes());return}
   setBox(i,raw.slice(-1));
   if(i<ACCESS_BOXES-1)accessBoxes[i+1].focus();
