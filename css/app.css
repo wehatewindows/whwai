@@ -1740,3 +1740,16 @@ html body.vela-mode .orb{--orb-a:#7f86e6;--orb-b:#5159c2;--orb-c:#3b4596;backgro
 :root[data-theme="dark"] .access-form .code-box:focus{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.25);outline:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .access-form .code-box:focus{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.3)}}
 :root[data-theme="dark"] .access-form .code-box:focus{border-color:#4a7df0;box-shadow:0 0 0 3px rgba(74,125,240,.3)}
+
+/* Code boxes: centred, no arrow button, checked automatically once filled */
+.access-spin{display:none}
+.access-form.boxes-mode{flex-direction:column;align-items:center;gap:14px}
+.access-form.boxes-mode #access-unlock{display:none}
+.access-form.boxes-mode .code-boxes{flex:none;justify-content:center;gap:10px}
+.access-form.boxes-mode .access-spin{display:block;width:22px;height:22px;box-sizing:border-box;border:2.5px solid #d5d5da;border-top-color:#4a7df0;border-radius:50%;visibility:hidden;animation:accessSpin .7s linear infinite}
+.access-form.boxes-mode.is-busy .access-spin{visibility:visible}
+.access-form.is-busy .code-box{pointer-events:none}
+@keyframes accessSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.access-form.boxes-mode .access-spin{animation-duration:2.4s}}
+:root:not([data-theme="light"]) .access-form.boxes-mode .access-spin{border-color:#4a4a50;border-top-color:#4a7df0}
+:root[data-theme="dark"] .access-form.boxes-mode .access-spin{border-color:#4a4a50;border-top-color:#4a7df0}

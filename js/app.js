@@ -1210,7 +1210,8 @@ let accessCodeLength=0;
 const boxCount=()=>accessCodeLength>=3&&accessCodeLength<=ACCESS_BOXES?accessCodeLength:0;
 const readBoxes=()=>accessBoxes.slice(0,boxCount()).map(b=>b.value).join("");
 function codeField(){return accessBoxWrap.hidden?accessInput:accessBoxWrap}
-function setCodeMode(long){accessBoxWrap.hidden=!!long;accessInput.hidden=!long}
+let accessBusy=false;
+function setCodeMode(long){accessBoxWrap.hidden=!!long;accessInput.hidden=!long;accessForm.classList.toggle("boxes-mode",!long)}
 /* Shows exactly as many boxes as the set code has characters, and fills them from what is already entered. */
 function syncFromValue(){
  const n=boxCount();
@@ -1222,18 +1223,22 @@ function afterWrongCode(){
  if(accessBoxWrap.hidden){accessInput.select();return}
  accessBoxes.forEach(b=>{b.value=""});accessInput.value="";accessBoxes[0].focus();
 }
-function setBox(i,ch){accessBoxes[i].value=ch;accessInput.value=readBoxes()}
+function setBox(i,ch){accessBoxes[i].value=ch;accessInput.value=readBoxes();autoSubmitBoxes()}
+/* Once every box is filled, the code is checked without pressing a button. */
+function autoSubmitBoxes(){const n=boxCount();if(accessBoxWrap.hidden||accessBusy||!n)return;if(readBoxes().length===n)accessForm.requestSubmit()}
 /* Text entered at box i (a paste): fills from there, up to the code length. */
 function fillFrom(i,text){
  const full=(accessBoxes.slice(0,i).map(b=>b.value).join("")+text).slice(0,boxCount());
  accessBoxes.forEach((b,k)=>{b.value=full.charAt(k)});
  accessInput.value=readBoxes();
  accessBoxes[Math.min(full.length,boxCount()-1)].focus();
+ autoSubmitBoxes();
 }
 accessBoxes.forEach((box,i)=>{
  /* Desktop and most phones: keydown does the work, so focus moves with each key. */
  box.addEventListener("keydown",e=>{
   const n=boxCount();
+  if(accessBusy&&e.key.length===1){e.preventDefault();return}
   if(e.key==="Backspace"){
    e.preventDefault();
    if(box.value){setBox(i,"");return}
@@ -1391,8 +1396,8 @@ async function downloadDisabledData(){
  }catch(e){st.textContent="Couldn't prepare your download. Try again.";btn.disabled=false}
 }
 try{if(localStorage.getItem(ACCESS_OFF_KEY)==="1"){accessRequired=false;openApp()}else{document.body.classList.add("access-locked")}}catch(e){document.body.classList.add("access-locked")}
-accessForm.addEventListener("submit",async e=>{e.preventDefault();const code=accessInput.value.trim();if(!code)return;accessButton.disabled=true;accessError.hidden=true;accessError.textContent="";try{if(!API_URL)throw new Error("backend");const result=await post({action:"access_check",code,deviceId:getDeviceId()});if(result&&result.aiEnabled===false){showAIDisabled();return}
-   if(result&&result.error==="access_locked_temporarily"){accessError.hidden=true;window.fieldError(codeField(),"Too many attempts. Wait 15 minutes and try again.",true);return}if(result&&result.ok&&result.token){unlockEarlyAccess(result.token,result.expiresAt)}else{accessError.hidden=true;window.fieldError(codeField(),"Incorrect code",true);afterWrongCode()}}catch(err){accessError.hidden=true;if(err&&err.payload&&err.payload.error==="access_locked_temporarily"){window.fieldError(codeField(),"Too many attempts. Wait 15 minutes and try again.",true);return}window.fieldError(codeField(),"Unable to verify code",true)}finally{accessButton.disabled=false}});
+accessForm.addEventListener("submit",async e=>{e.preventDefault();const code=accessInput.value.trim();if(!code)return;accessBusy=true;accessForm.classList.add("is-busy");accessButton.disabled=true;accessError.hidden=true;accessError.textContent="";try{if(!API_URL)throw new Error("backend");const result=await post({action:"access_check",code,deviceId:getDeviceId()});if(result&&result.aiEnabled===false){showAIDisabled();return}
+   if(result&&result.error==="access_locked_temporarily"){accessError.hidden=true;window.fieldError(codeField(),"Too many attempts. Wait 15 minutes and try again.",true);return}if(result&&result.ok&&result.token){unlockEarlyAccess(result.token,result.expiresAt)}else{accessError.hidden=true;window.fieldError(codeField(),"Incorrect code",true);afterWrongCode()}}catch(err){accessError.hidden=true;if(err&&err.payload&&err.payload.error==="access_locked_temporarily"){window.fieldError(codeField(),"Too many attempts. Wait 15 minutes and try again.",true);return}window.fieldError(codeField(),"Unable to verify code",true)}finally{accessButton.disabled=false;accessBusy=false;accessForm.classList.remove("is-busy")}});
 (async function checkBackendStatus(){if(!API_URL){lockEarlyAccess(false);return}try{const status=await post({action:"status_check"});siteStatusAt=Date.now();setTimeout(()=>{schoolStatusReady=true;updateSchoolLock()},0);applySiteStatus(status);if(status&&status.aiEnabled===false){showAIDisabled();return}
  if(status&&status.accessRequired===false){accessRequired=false;try{localStorage.setItem(ACCESS_OFF_KEY,"1")}catch(e){}openApp();return}
  accessRequired=true;accessCodeLength=Math.max(0,Math.min(Number(status&&status.accessCodeLength)||0,80));try{localStorage.removeItem(ACCESS_OFF_KEY)}catch(e){}
