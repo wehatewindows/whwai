@@ -7,7 +7,7 @@ if(window.WHWAI_ON){
  let openApi=null;
  function place(menu){const a=menu._anchor;if(!a||!a.isConnected)return;const b=a.getBoundingClientRect();const w=Math.min(Math.max(b.width,220),innerWidth-16);menu.style.width=w+"px";const h=menu.offsetHeight;let left=b.left;if(left+w>innerWidth-8)left=Math.max(8,b.right-w);let top=b.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,b.top-6-h);menu.style.left=left+"px";menu.style.top=top+"px"}
  function enhance(sel){
-  if(sel._cs||sel.multiple||sel.size>1||sel.closest(".hst-pop"))return;sel._cs=true;
+  if(sel._cs||sel.multiple||sel.size>1)return;sel._cs=true;
   const wrap=document.createElement("div");wrap.className="cs";
   const btn=document.createElement("button");btn.type="button";btn.className="cs-btn";btn.setAttribute("aria-haspopup","listbox");btn.setAttribute("aria-expanded","false");
   const menu=document.createElement("div");menu.className="cs-pop";menu.setAttribute("role","listbox");menu.hidden=true;

@@ -1710,3 +1710,17 @@ html body.vela-mode .orb{--orb-a:#7f86e6;--orb-b:#5159c2;--orb-c:#3b4596;backgro
 #list.drop-ungroup{outline-color:rgba(10,132,255,.5)}
 .row.dragging{transform:scale(.98);transition:opacity .15s ease,transform .15s ease}
 @media (prefers-reduced-motion:reduce){.grp-tile,#list,.row.dragging{transition:none!important}}
+
+/* Dialog cards: the icon colour follows the action (success, info, caution, danger, purple) */
+.confirm-panel.tone-success .choice-icon{background:#e3f5ea;color:#1c7a45}
+.confirm-panel.tone-info .choice-icon{background:#e8f0ff;color:#2559c9}
+.confirm-panel.tone-caution .choice-icon{background:#fff1d6;color:#a35b00}
+.confirm-panel.tone-danger .choice-icon{background:#fde6e6;color:#c42b2b}
+.confirm-panel.tone-purple .choice-icon{background:#efe8ff;color:#6434c8}
+.card-ico{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;margin-right:2px}
+.tone-danger-ico{background:#fde6e6;color:#c42b2b}
+.tone-caution-ico{background:#fff1d6;color:#a35b00}
+/* Account disabled screen: orange outline */
+.access-card.account-off{outline:2px solid #e8772e;outline-offset:6px;border-radius:24px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .confirm-panel.tone-success .choice-icon{background:#1d3a2a;color:#7fe0a3}:root:not([data-theme="light"]) .confirm-panel.tone-info .choice-icon{background:#22304f;color:#9db9ff}:root:not([data-theme="light"]) .confirm-panel.tone-caution .choice-icon{background:#3d2e14;color:#ffc46b}:root:not([data-theme="light"]) .confirm-panel.tone-danger .choice-icon{background:#3d1d1d;color:#ff8a8a}:root:not([data-theme="light"]) .confirm-panel.tone-purple .choice-icon{background:#2e2446;color:#c3a8ff}:root:not([data-theme="light"]) .tone-danger-ico{background:#3d1d1d;color:#ff8a8a}:root:not([data-theme="light"]) .tone-caution-ico{background:#3d2e14;color:#ffc46b}}
+:root[data-theme="dark"] .confirm-panel.tone-success .choice-icon{background:#1d3a2a;color:#7fe0a3}:root[data-theme="dark"] .confirm-panel.tone-info .choice-icon{background:#22304f;color:#9db9ff}:root[data-theme="dark"] .confirm-panel.tone-caution .choice-icon{background:#3d2e14;color:#ffc46b}:root[data-theme="dark"] .confirm-panel.tone-danger .choice-icon{background:#3d1d1d;color:#ff8a8a}:root[data-theme="dark"] .confirm-panel.tone-purple .choice-icon{background:#2e2446;color:#c3a8ff}:root[data-theme="dark"] .tone-danger-ico{background:#3d1d1d;color:#ff8a8a}:root[data-theme="dark"] .tone-caution-ico{background:#3d2e14;color:#ffc46b}
