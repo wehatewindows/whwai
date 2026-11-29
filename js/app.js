@@ -3489,6 +3489,7 @@ function adminSkeleton(tab){
 // Desktop admin panel: the same two-pane layout as Settings (tabs on the left, content on the right). Phones keep the original layout.
 const ADMIN_ICONS={site:'globe',accounts:'users',flags:'flag',usage:'chart-column',audit:'list'};
 function renderAdminPanel(tab,query){
+ if(isDeskSettings()&&!mbodyOuter.querySelector(":scope > .set-wrap.desk")){if(tab)adminTab=tab;if(query!=null)adminQuery=query;renderDeskSettings("admin:"+adminTab);return}
  currentSettingsView="admin";if(tab&&tab!==adminTab){adminFilterOpen=null;if(tab==="usage")adminUsageView="summary"}if(tab)adminTab=tab;if(query!=null)adminQuery=query;
  const generation=++adminPanelGeneration;
  const inlineAdmin=mbody.classList.contains("set-pane");
@@ -4079,10 +4080,23 @@ let pendingAppConfirmation=null,confirmOverlayGeneration=0;
 {const mt=$("modal-title");if(mt)new MutationObserver(()=>{if(mt.textContent!=="Settings"&&isDeskSettings()&&mbodyOuter.querySelector(":scope > .set-wrap.desk"))mt.textContent="Settings"}).observe(mt,{childList:true,characterData:true,subtree:true})}
 function resolvePendingConfirmation(value){if(!pendingAppConfirmation)return false;pendingAppConfirmation(value);return true}
 function renderOneTimePassword(title,username,password,expiresAt,returnTab){
- currentSettingsView="one-time-password";settingsLock={hint:'Tap "I have saved it" to continue.',valid:()=>true};$("modal-title").textContent=title;
- mbody.innerHTML=`<p><strong>${esc(username||"")}</strong></p><p class="sm">Copy this password now. WHWai will not display it again after you leave this screen. The password expires ${adminDate(expiresAt)} and must be changed at first sign-in.</p><div class="key"><span class="key-value" id="one-time-password-value">${escapeAttr(password||"")}</span><button type="button" id="one-time-password-copy" class="pbtn">Copy</button></div><p class="sm" id="one-time-password-status" role="status"></p><div class="data-toolbar"><button type="button" class="pbtn" id="one-time-password-done">I have saved it</button></div>`;
- $("one-time-password-copy").onclick=async()=>{const ok=await copyText_(password);if(ok){$("one-time-password-status").textContent="Copied to clipboard.";return}const el=$("one-time-password-value"),range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);$("one-time-password-status").textContent="Couldn't copy automatically. Select the password above and copy it manually."};
- $("one-time-password-done").onclick=()=>{settingsLock=null;renderAdminPanel(returnTab||"accounts")};
+ const tab=returnTab||"accounts";
+ /* Desktop always uses the side-menu layout, even when Settings was closed while the password was generated. */
+ const show=()=>{
+  const desk=isDeskSettings()&&!!mbodyOuter.querySelector(":scope > .set-wrap.desk");
+  currentSettingsView="one-time-password";settingsLock={hint:'Tap "I have saved it" to continue.',valid:()=>true};
+  $("modal-title").textContent=desk?"Settings":title;
+  mbody.innerHTML=`<p><strong>${esc(username||"")}</strong></p><p class="sm">Copy this password now. WHWai will not display it again after you leave this screen. The password expires ${adminDate(expiresAt)} and must be changed at first sign-in.</p><div class="key"><span class="key-value" id="one-time-password-value">${escapeAttr(password||"")}</span><button type="button" id="one-time-password-copy" class="pbtn">Copy</button></div><p class="sm" id="one-time-password-status" role="status"></p><div class="data-toolbar"><button type="button" class="pbtn" id="one-time-password-done">I have saved it</button></div>`;
+  $("one-time-password-copy").onclick=async()=>{const ok=await copyText_(password);if(ok){$("one-time-password-status").textContent="Copied to clipboard.";return}const el=$("one-time-password-value"),range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);$("one-time-password-status").textContent="Couldn't copy automatically. Select the password above and copy it manually."};
+  $("one-time-password-done").onclick=()=>{settingsLock=null;renderAdminPanel(tab)};
+ };
+ if(modal.hidden){openSettings(show,"admin:"+tab);return}
+ if(isDeskSettings()){
+  if(!mbodyOuter.querySelector(":scope > .set-wrap.desk"))renderDeskSettings("admin:"+tab);
+  mbody=$("set-pane");deskMark("admin:"+tab);
+ }else mbody=mbodyOuter;
+ adminPanelGeneration++;
+ show();
 }
 
 /* Plays the entrance animation for the current Settings or admin screen */
