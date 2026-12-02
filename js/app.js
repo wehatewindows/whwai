@@ -989,6 +989,7 @@ function appendSupportCard(parent,c,fadeIn,key){
  parent.appendChild(wrap);
  if(fadeIn&&!reduceMotion())wrap.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:700,delay:1000,fill:"backwards",easing:"cubic-bezier(.2,.7,.2,1)"});
 }
+let footFadeNext=false;
 function renderChat(fresh){
  if(!gatesPassed()){lastChatRenderId=null;jumpBtn.classList.add("is-hidden");chatEl.innerHTML="";return}
  if(accountLoading()){
@@ -1039,6 +1040,7 @@ function renderChat(fresh){
  {const last=c.m[c.m.length-1];if(c.sup&&last&&last.r==="a"&&!last.err&&!last.limit){const fadeIn=!!last._fade;delete last._fade;appendSupportCard(chatEl,c,fadeIn,c.id+"|"+last.at)}}
  if(c.ended){const note=document.createElement("p");note.className="sm chat-ended-note";note.setAttribute("role","status");note.textContent="This chat was ended and can't be continued. Start a new chat to keep talking.";chatEl.appendChild(note)}
  if(fresh){const ms=chatEl.querySelectorAll(".msg");ms[ms.length-1].classList.add("fresh")}
+ if(footFadeNext){footFadeNext=false;const fs=chatEl.querySelectorAll(".msg-foot");if(fs.length)fs[fs.length-1].classList.add("foot-in")}
  const newest=[...chatEl.querySelectorAll(".msg")].pop();[...chatEl.querySelectorAll(".chart-retry")].forEach(x=>{if(newest&&x.closest(".msg")===newest)x.onclick=regen;else x.remove()});
  if(switching)pinnedBottom=true;
  if(fresh)flickToBottom();else if(switching||pinnedBottom)toBottom();else chatEl.scrollTop=prevTop;
@@ -1138,17 +1140,18 @@ async function copy(t,btn){
  try{if(document.execCommand("copy"))ok()}catch(e){}
  a.remove();
 }
-function orbStart(){orb.style.transition="";orb.classList.add("think")}
+function orbStart(){clearTimeout(orb._settleT);orb.style.transition="";orb.classList.add("think")}
 function orbStop(){
  if(!orb.classList.contains("think"))return;
  const t=getComputedStyle(orb).transform;
  orb.classList.remove("think");
  orb.style.transition="none";orb.style.transform=t;void orb.offsetWidth;
- orb.style.transition="transform .5s cubic-bezier(.2,.7,.2,1)";orb.style.transform="";
+ orb.style.transition="transform .5s cubic-bezier(.2,.7,.2,1)";orb.style.transform="";clearTimeout(orb._settleT);orb._settleT=setTimeout(()=>{orb.style.transition=""},520);
 }
 function setBusy(b){
  busy=b;sendBtn.disabled=false;
  sendBtn.innerHTML=b?ic('square',18):I.send;
+ sendBtn.classList.add("ico-in");clearTimeout(sendBtn._swapIn);sendBtn._swapIn=setTimeout(()=>sendBtn.classList.remove("ico-in"),240);
  sendBtn.title=b?"Stop response":"Send";
  sendBtn.setAttribute("aria-label",b?"Stop response":"Send");
  sendBtn.setAttribute("aria-pressed",String(b));
@@ -1532,7 +1535,7 @@ async function answer(c,q){
   if(responseWasStopped||run!==answerRunId)return;
   const target=S.chats.find(x=>x.id===c.id);
   if(!target)return;
-  if(limitNow)full="You've used your limit for now. Try again later.";if(supportNow)target.sup=1;target.m.push(err?{r:"a",x:full,at:Date.now(),_l:1,err:1,limit:limitNow?1:0}:{r:"a",x:full,at:Date.now(),sources:sources,thinking:thinking,tools:usedTools,_fade:(supportNow||target.sup)?1:0,model:usedModel||target.model||S.model||"aries-1",_l:1});if(endedNow)target.ended=1;target.u=Date.now();touch(target);save();renderList();renderChat(fastReply);
+  if(limitNow)full="You've used your limit for now. Try again later.";if(supportNow)target.sup=1;target.m.push(err?{r:"a",x:full,at:Date.now(),_l:1,err:1,limit:limitNow?1:0}:{r:"a",x:full,at:Date.now(),sources:sources,thinking:thinking,tools:usedTools,_fade:(supportNow||target.sup)?1:0,model:usedModel||target.model||S.model||"aries-1",_l:1});if(endedNow)target.ended=1;target.u=Date.now();touch(target);save();renderList();footFadeNext=true;renderChat(fastReply);
   if(err&&!limitNow&&!endedNow)toast("Couldn't get an answer.",{retry:()=>regen()});
   if(API_URL&&!err&&target.auto)genTitle(target);
 
@@ -1754,7 +1757,7 @@ function toast(text,opts={}){
  const slot=document.createElement("div");slot.className="toast-slot enter";
  const el=document.createElement("div");
  el._closing=false;el._slot=slot;
- const dismiss=()=>{if(el._closing)return;el._closing=true;clearTimeout(el._t);slot.classList.add("closing");setTimeout(()=>slot.remove(),540)};
+ const dismiss=()=>{if(el._closing)return;el._closing=true;clearTimeout(el._t);slot.classList.add("closing");setTimeout(()=>slot.remove(),560)};
  el._dismiss=dismiss;
  el.addEventListener("click",e=>{if(e.target.closest(".toast-action"))return;const sel=window.getSelection&&window.getSelection();if(sel&&sel.toString().trim()&&el.contains(sel.anchorNode))return;dismiss()});
  toastBody(el,type,text,act,showBar,dur);

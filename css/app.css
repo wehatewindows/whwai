@@ -105,7 +105,7 @@ svg{display:block}
 .info-pop{position:absolute;right:0;bottom:calc(100% + 12px);width:min(286px,calc(100vw - 44px));background:#fff;border:1px solid #dcdce1;border-radius:17px;box-shadow:0 8px 26px rgba(0,0,0,.14);padding:12px 14px;z-index:12;animation:menuIn .2s cubic-bezier(.2,.7,.2,1) both}
 .info-pop::after{content:"";position:absolute;right:15px;bottom:-7px;width:12px;height:12px;background:#fff;border-right:1px solid #dcdce1;border-bottom:1px solid #dcdce1;transform:rotate(45deg)}
 .info-pop[hidden]{display:none!important}.info-pop p{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:#333}.info-pop button{border:0;border-radius:999px;background:#e8efff;color:#2458b8;font:500 12px/1.2 var(--f);padding:7px 12px;cursor:pointer}.info-pop button:hover{background:#dce7ff}
-.site-notice{box-sizing:border-box;display:block;flex:0 0 auto;align-self:center;width:calc(100% - 24px);min-width:0;max-width:840px;margin:8px auto 0;padding:10px 13px;border-radius:13px;background:#eef4ff;border:1px solid #d9e6ff;color:#24477e;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;}.site-notice[hidden]{display:none!important}.main.has-site-notice .scroll{padding-top:12px}@keyframes noticeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.site-notice{box-sizing:border-box;display:block;flex:0 0 auto;align-self:center;width:calc(100% - 24px);min-width:0;max-width:840px;margin:8px auto 0;padding:10px 13px;border-radius:13px;background:#eef4ff;border:1px solid #d9e6ff;color:#24477e;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;}.site-notice[hidden]{display:none!important}.main.has-site-notice .scroll{padding-top:12px}
 .pop{position:absolute;right:0;bottom:calc(100% + 14px);width:260px;background:#fff;border:1px solid #ddd;border-radius:24px;box-shadow:0 8px 30px rgba(0,0,0,.16);padding:9px;z-index:10;animation:menuIn .2s cubic-bezier(.2,.7,.2,1) both}
 .pop[hidden]{display:none}
 .pop .ph{font-size:12.5px;color:var(--mute);padding:7px 12px 9px}
@@ -484,12 +484,9 @@ body.access-locked .frame{filter:blur(22px);pointer-events:none;user-select:none
 .steps li::after{content:"";position:absolute;left:-15.5px;top:13.5px;bottom:-17.5px;width:2px;border-radius:2px;background:#d3d3da}
 .steps li.step-end::after{display:none}
 .steps.play li{animation:stepIn .32s ease both;animation-delay:var(--d,0ms)}
-.steps li.step-live{color:#222;font-weight:500}
-.steps li.step-live::before{background:#3f6ce0;animation:stepPulse 1.2s ease-in-out infinite}
 .steps li.step-end{color:#2559c9;font-weight:500}
 .steps li.step-end::before{background:#2fa35a}
 @keyframes stepIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes stepPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.5}}
 .profile-menu{position:absolute;left:14px;bottom:52px;width:min(240px,calc(100% - 28px));background:#fff;border:1px solid #ddd;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.16);padding:8px;z-index:9;animation:menuIn .2s cubic-bezier(.2,.7,.2,1) both}
 .profile-menu[hidden]{display:none}
 .pm-head{padding:6px 10px 8px;font-size:12.5px;color:#555;line-height:1.35}.pm-head strong{display:block;color:#111;font-size:14px;margin-bottom:2px}
@@ -1262,7 +1259,7 @@ html.keyboard-nav .set-select:focus{outline:none;border-color:#8fb3ff;box-shadow
 @media (prefers-color-scheme:dark){
  .bar .src,.bar .src em,.bar .thk,.bar .thk em,.bar .tool-chip{color:#e6e6e6}
  .bar button:hover{background:#3a3a3c}
- .thinking,.thinking summary,.steps li,.steps li.step-live{color:#d6d6dc}
+ .thinking,.thinking summary,.steps li{color:#d6d6dc}
  .pm-head{color:#b8b8be}
  .pm-head strong{color:#f2f2f2}
  .menubtn,.mnew{background:rgba(255,255,255,.1);color:#f2f2f2}
@@ -1554,7 +1551,6 @@ html .beta-pill,html .switch-row input:checked+.switch-ui,html .pick.on{backgrou
 html .switch-ui{outline-color:var(--acc-solid)}
 html .pick.on{border-color:var(--acc-solid)}
 html .radio-row input,html .check-row input{accent-color:var(--acc-ring)}
-html .steps li.step-live::before{background:var(--acc-solid)}
 }
 /* Composer floats over the chat, so messages scroll behind it and fade out at its edge instead of being cut off. */
 .main{--note-space:40px}
@@ -1626,6 +1622,7 @@ body .mbar{background:linear-gradient(to bottom,#fff 0,#fff 50%,rgba(255,255,255
 /* Vela: indigo and navy orb, with a muted purple and blue glow. */
 html body.vela-mode .orb{background:linear-gradient(135deg,#7f86e6,#5159c2 60%,#3b4596)}
 html body.vela-mode .orb::before{background:rgba(127,134,230,.34)}
+.orb::before{transition:background-color .5s ease}
 html body.vela-mode .busy-glow i:nth-child(1){background:radial-gradient(closest-side,rgba(60,72,150,.42),rgba(60,72,150,0))}
 html body.vela-mode .busy-glow i:nth-child(2){background:radial-gradient(closest-side,rgba(110,80,170,.34),rgba(110,80,170,0))}
 html body.vela-mode .busy-glow i:nth-child(3){background:radial-gradient(closest-side,rgba(40,58,110,.3),rgba(40,58,110,0))}
@@ -1658,7 +1655,6 @@ html body.vela-mode .busy-glow i:nth-child(3){background:radial-gradient(closest
 .model-name.swap{animation:nameIn .26s cubic-bezier(.2,.7,.2,1) both}
 @keyframes orbPing{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 .orb.ping{animation:orbPing .42s cubic-bezier(.2,.7,.2,1)}
-.orb{transition:transform .14s cubic-bezier(.2,.7,.2,1),opacity .3s cubic-bezier(.2,.7,.2,1),visibility 0s linear 0s,--orb-a .5s ease,--orb-b .5s ease,--orb-c .5s ease}
 body.body-limit .orb{opacity:0;transform:scale(.7);visibility:hidden;pointer-events:none;transition:transform .22s cubic-bezier(.2,.7,.2,1),opacity .22s cubic-bezier(.2,.7,.2,1),visibility 0s linear .22s}
 @keyframes checkPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 .mi i svg{animation:checkPop .24s cubic-bezier(.2,.7,.2,1) both}
@@ -1670,7 +1666,7 @@ body.body-limit .orb{opacity:0;transform:scale(.7);visibility:hidden;pointer-eve
 @property --orb-a{syntax:'<color>';inherits:false;initial-value:#78a4fa}
 @property --orb-b{syntax:'<color>';inherits:false;initial-value:#78a4fa}
 @property --orb-c{syntax:'<color>';inherits:false;initial-value:#78a4fa}
-.orb{--orb-a:#78a4fa;--orb-b:#78a4fa;--orb-c:#78a4fa;background:linear-gradient(135deg,var(--orb-a),var(--orb-b) 60%,var(--orb-c));transition:transform .14s cubic-bezier(.2,.7,.2,1),--orb-a .5s ease,--orb-b .5s ease,--orb-c .5s ease}
+.orb{--orb-a:#78a4fa;--orb-b:#78a4fa;--orb-c:#78a4fa;background:linear-gradient(135deg,var(--orb-a),var(--orb-b) 60%,var(--orb-c));transition:transform .14s cubic-bezier(.2,.7,.2,1),opacity .3s cubic-bezier(.2,.7,.2,1),visibility 0s linear 0s,--orb-a .5s ease,--orb-b .5s ease,--orb-c .5s ease}
 html body.vela-mode .orb{--orb-a:#7f86e6;--orb-b:#5159c2;--orb-c:#3b4596;background:linear-gradient(135deg,var(--orb-a),var(--orb-b) 60%,var(--orb-c))}
 
 /* Settings: the sidebar starts directly under the title bar */
@@ -1766,3 +1762,5 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
 }
 :root[data-theme="dark"] .access-form.is-busy .code-box{background:#242426;border-color:#38383d;color:#66666c}
 :root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,:root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box.is-cur{border-color:#e05a5a!important;background:#3a2326;color:#ff9a9a}
+
+.msg-foot.foot-in{animation:fadeIn .24s ease both}
