@@ -1530,7 +1530,7 @@ async function answer(c,q){
   if(performance.now()-startedAt<1000&&!reduceMotion()){
    if(responseWasStopped||run!==answerRunId)return;
    fastReply=true;drawn=true;
-  }else drawn=await typeOut(tmp,full,controller.signal,()=>responseWasStopped||run!==answerRunId);
+  }else{const dots=tmp.querySelectorAll(".typing-indicator,.thinking-label");if(dots.length&&!reduceMotion()){dots.forEach(d=>d.classList.add("leaving"));await sleepUntilAbort(170,controller.signal);if(responseWasStopped||run!==answerRunId)return}drawn=await typeOut(tmp,full,controller.signal,()=>responseWasStopped||run!==answerRunId)}
   if(!drawn)return;
   if(responseWasStopped||run!==answerRunId)return;
   const target=S.chats.find(x=>x.id===c.id);
@@ -2525,7 +2525,20 @@ function wireProfileColors(){const av=$("pc-avatar"),opts=$("pc-options");if(av&
 function profileStateText(){if(accountSyncing)return "Syncing chats…";if(navigator.onLine===false||accountSyncFailed)return "Offline · saved on this device";if(accountLastSync)return "Chats synced · "+new Date(accountLastSync).toLocaleTimeString();return "Not synced yet"}
 function renderProfileMenu(){const menu=$("profile-menu");if(!menu||!accountSession||!accountSession.user)return;menu.innerHTML='<div class="pm-head"><strong>'+esc(accountSession.user.username)+'</strong><span>'+esc(profileStateText())+'</span></div><button class="pm-item" id="pm-sync" type="button"'+(accountSyncing?' disabled':'')+'>'+(accountSyncing?'Syncing…':'Sync now')+'</button><button class="pm-item" id="pm-settings" type="button">Account settings</button>';const doSync=async()=>{await syncAccountChatsNow();renderProfileMenu();toast(accountSyncFailed?"Couldn't sync. Your chats are saved on this device.":"Chats synced",accountSyncFailed?{retry:doSync}:{})};$("pm-sync").onclick=doSync;$("pm-settings").onclick=()=>{hideProfileMenu();openSettings(isDeskSettings()?null:()=>renderAccount())}}
 function hideProfileMenu(){hideEl($("profile-menu"))}
-function togglePanel(panel,btn,replay){const open=panel.hidden;open?showEl(panel):hideEl(panel);btn.setAttribute("aria-expanded",String(open));if(open&&replay){const ol=panel.querySelector(".steps");if(ol){ol.classList.remove("play");void ol.offsetWidth;ol.classList.add("play")}}}
+function expandEl(el,ms){
+ if(!el.hidden&&!el._lt)return;
+ if(el._lt){clearTimeout(el._lt);el._lt=null;el.classList.remove("leaving")}
+ unsettle(el);el.hidden=false;
+ if(reduceMotion())return;
+ const pos=getComputedStyle(el).position;if(pos==="absolute"||pos==="fixed")return;
+ const dur=ms||220,ease="cubic-bezier(.2,.7,.2,1)",h=el.offsetHeight;if(!h)return;
+ el.style.overflow="hidden";el.style.height="0px";el.style.paddingTop="0px";el.style.paddingBottom="0px";el.style.marginTop="0px";el.style.marginBottom="0px";
+ void el.offsetHeight;
+ el.style.transition=`height ${dur}ms ${ease},padding ${dur}ms ${ease},margin ${dur}ms ${ease}`;
+ el.style.height=h+"px";el.style.paddingTop="";el.style.paddingBottom="";el.style.marginTop="";el.style.marginBottom="";
+ clearTimeout(el._glide);el._glide=setTimeout(()=>unsettle(el),dur+20);
+}
+function togglePanel(panel,btn,replay){const open=panel.hidden;open?expandEl(panel):hideEl(panel);btn.setAttribute("aria-expanded",String(open));if(open&&replay){const ol=panel.querySelector(".steps");if(ol){ol.classList.remove("play");void ol.offsetWidth;ol.classList.add("play")}}}
 // The thought process is shown only when it adds something: a web search ran, sources were used, or the reasoning is long. Simple questions show no thought process.
 function thinkingWorthShowing(m){const searched=Array.isArray(m.tools)&&m.tools.length>0;const sourced=Array.isArray(m.sources)&&m.sources.length>0;return searched||sourced||String(m.thinking||"").length>=500}
 function thinkingSteps(text){return String(text||"").replace(/([.!?])\s+(?=[A-Z])/g,"$1\n").split(/\n+/).map(s=>s.replace(/^[\s\-*•\d.)]+/,"").replace(/\s+/g," ").trim()).filter(s=>s.length>2).slice(0,14).map(s=>s.length>220?s.slice(0,217)+"…":s)}

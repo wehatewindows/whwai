@@ -1595,9 +1595,11 @@ body .mbar{background:linear-gradient(to bottom,#fff 0,#fff 50%,rgba(255,255,255
 .busy .busy-glow{opacity:1}
 .busy-glow i{position:absolute;bottom:-30%;height:170%;width:46%;border-radius:50%;animation-play-state:paused;will-change:transform}
 .busy .busy-glow i{animation-play-state:running}
-.busy-glow i:nth-child(1){left:-8%;background:radial-gradient(closest-side,rgba(106,160,255,.5),rgba(106,160,255,0));animation:glowA 5.2s ease-in-out infinite}
-.busy-glow i:nth-child(2){right:-8%;background:radial-gradient(closest-side,rgba(244,114,182,.38),rgba(244,114,182,0));animation:glowB 6.6s ease-in-out infinite}
-.busy-glow i:nth-child(3){left:27%;height:120%;background:radial-gradient(closest-side,rgba(167,139,250,.3),rgba(167,139,250,0));animation:glowC 4.4s ease-in-out infinite}
+.busy-glow i:nth-child(1){left:-8%;--glow:rgba(106,160,255,.5);background:radial-gradient(closest-side,var(--glow),transparent);animation:glowA 5.2s ease-in-out infinite}
+.busy-glow i:nth-child(2){right:-8%;--glow:rgba(244,114,182,.38);background:radial-gradient(closest-side,var(--glow),transparent);animation:glowB 6.6s ease-in-out infinite}
+.busy-glow i:nth-child(3){left:27%;height:120%;--glow:rgba(167,139,250,.3);background:radial-gradient(closest-side,var(--glow),transparent);animation:glowC 4.4s ease-in-out infinite}
+@property --glow{syntax:'<color>';inherits:false;initial-value:rgba(106,160,255,.5)}
+.busy-glow i{transition:--glow .5s ease}
 @keyframes glowA{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(34%,-14px) scale(1.14)}70%{transform:translate(-10%,8px) scale(.92)}}
 @keyframes glowB{0%,100%{transform:translate(0,0) scale(1)}40%{transform:translate(-30%,10px) scale(1.1)}75%{transform:translate(12%,-12px) scale(.95)}}
 @keyframes glowC{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-44%,-10px) scale(1.2)}}
@@ -1623,9 +1625,9 @@ body .mbar{background:linear-gradient(to bottom,#fff 0,#fff 50%,rgba(255,255,255
 html body.vela-mode .orb{background:linear-gradient(135deg,#7f86e6,#5159c2 60%,#3b4596)}
 html body.vela-mode .orb::before{background:rgba(127,134,230,.34)}
 .orb::before{transition:background-color .5s ease}
-html body.vela-mode .busy-glow i:nth-child(1){background:radial-gradient(closest-side,rgba(60,72,150,.42),rgba(60,72,150,0))}
-html body.vela-mode .busy-glow i:nth-child(2){background:radial-gradient(closest-side,rgba(110,80,170,.34),rgba(110,80,170,0))}
-html body.vela-mode .busy-glow i:nth-child(3){background:radial-gradient(closest-side,rgba(40,58,110,.3),rgba(40,58,110,0))}
+html body.vela-mode .busy-glow i:nth-child(1){--glow:rgba(60,72,150,.42)}
+html body.vela-mode .busy-glow i:nth-child(2){--glow:rgba(110,80,170,.34)}
+html body.vela-mode .busy-glow i:nth-child(3){--glow:rgba(40,58,110,.3)}
 /* Consolidated polish: message footer, retry button and limit bar share one size system */
 .limit-bar:not([hidden]){animation:panelIn .25s ease-out both}
 .msg-foot{gap:8px;margin-top:-4px;min-height:30px}
@@ -1764,3 +1766,5 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
 :root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,:root[data-theme="dark"] html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box.is-cur{border-color:#e05a5a!important;background:#3a2326;color:#ff9a9a}
 
 .msg-foot.foot-in{animation:fadeIn .24s ease both}
+
+.msg{transition:color .2s ease}
