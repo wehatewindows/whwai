@@ -493,8 +493,9 @@ chatEl.addEventListener("scroll",()=>{
  if(chatEl.clientHeight===0)return;
  if(near()&&(!busy||performance.now()-lastUserScroll<500))pinnedBottom=true;else if(performance.now()-lastUserScroll<500)pinnedBottom=false;
 },{passive:true});
+let panelHoldUntil=0;
 // Holds the view at the bottom while it is pinned. Skips frames during the flick and when the chat is hidden.
-function keepPinned(){if(pinnedBottom&&chatEl.clientHeight>0&&performance.now()>flickUntil&&chatEl.scrollTop+chatEl.clientHeight<chatEl.scrollHeight-1)chatEl.scrollTop=chatEl.scrollHeight}
+function keepPinned(){if(pinnedBottom&&chatEl.clientHeight>0&&performance.now()>flickUntil&&performance.now()>panelHoldUntil&&chatEl.scrollTop+chatEl.clientHeight<chatEl.scrollHeight-1)chatEl.scrollTop=chatEl.scrollHeight}
 new ResizeObserver(keepPinned).observe(chatEl);
 new MutationObserver(()=>requestAnimationFrame(keepPinned)).observe(chatEl,{childList:true,subtree:true,characterData:true});
 chatEl.addEventListener("load",keepPinned,true);
@@ -2538,7 +2539,7 @@ function expandEl(el,ms){
  el.style.height=h+"px";el.style.paddingTop="";el.style.paddingBottom="";el.style.marginTop="";el.style.marginBottom="";
  clearTimeout(el._glide);el._glide=setTimeout(()=>unsettle(el),dur+20);
 }
-function togglePanel(panel,btn,replay){const open=panel.hidden;open?expandEl(panel):hideEl(panel);btn.setAttribute("aria-expanded",String(open));if(open&&replay){const ol=panel.querySelector(".steps");if(ol){ol.classList.remove("play");void ol.offsetWidth;ol.classList.add("play")}}}
+function togglePanel(panel,btn,replay){const open=panel.hidden;panelHoldUntil=performance.now()+320;pinnedBottom=false;open?expandEl(panel):hideEl(panel);btn.setAttribute("aria-expanded",String(open));if(open&&replay){const ol=panel.querySelector(".steps");if(ol){ol.classList.remove("play");void ol.offsetWidth;ol.classList.add("play")}}}
 // The thought process is shown only when it adds something: a web search ran, sources were used, or the reasoning is long. Simple questions show no thought process.
 function thinkingWorthShowing(m){const searched=Array.isArray(m.tools)&&m.tools.length>0;const sourced=Array.isArray(m.sources)&&m.sources.length>0;return searched||sourced||String(m.thinking||"").length>=500}
 function thinkingSteps(text){return String(text||"").replace(/([.!?])\s+(?=[A-Z])/g,"$1\n").split(/\n+/).map(s=>s.replace(/^[\s\-*•\d.)]+/,"").replace(/\s+/g," ").trim()).filter(s=>s.length>2).slice(0,14).map(s=>s.length>220?s.slice(0,217)+"…":s)}
