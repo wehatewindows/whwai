@@ -1023,7 +1023,7 @@ function renderChat(fresh){
     const srcIcon=ic('link',14,2);
     const thkIcon=ic('activity',14,2);
     const wrenchIcon=ic('wrench',14,2);
-    const TOOL_LABELS={end_chat:"end_chat",draw_chart:"draw_chart",calculate:"calculate",get_current_datetime:"check_date_time",web_search:"search_web"};
+    const TOOL_LABELS={end_chat:"end_chat",draw_chart:"draw_chart",calculate:"calculate",get_current_datetime:"check_date_time",web_search:"search_web",look_up:"look_up",get_weather:"check_weather",convert_units:"convert_units"};
     const toolNames=Array.isArray(m.tools)?m.tools.filter(t=>typeof t==="string").map(t=>TOOL_LABELS[t]||t):[];
     const toolChip=toolNames.map(n=>'<span class="tool-chip" title="Tool used" aria-label="Tool used: '+escapeAttr(n)+'">'+wrenchIcon+'<em>'+esc(n)+'</em></span>').join("");
     b.innerHTML='<button class="cp" title="Copy" aria-label="Copy">'+I.copy+'</button>'+(canRegen?'<button class="rg" title="Regenerate" aria-label="Regenerate">'+I.regen+'</button>':'')+toolChip+'<span data-t="'+m.at+'">'+ago(m.at)+'</span>';
