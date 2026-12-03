@@ -1511,7 +1511,7 @@ async function answer(c,q){
  const tmp=document.createElement("div");tmp.className="msg dim";tmp.setAttribute("role","status");
  const activeModelName=(availableModels.find(m=>m.id===selectedModelId())||availableModels[0]||{name:"WHWai"}).name;const thinkingLines=[activeModelName+" is thinking…",activeModelName+" is working on it…",activeModelName+" is putting it together…",activeModelName+" is checking that…",activeModelName+" is almost there…",activeModelName+" is working…"];
  const rareThinkingLines=["idk ask chatgpt","The tiny calculators are meeting…","Consulting the office plant…","My last two neurons are syncing…","The pixels are negotiating…"];
- const thinkingLine=Math.random()<0.08?rareThinkingLines[Math.floor(Math.random()*rareThinkingLines.length)]:thinkingLines[Math.floor(Math.random()*thinkingLines.length)];tmp.setAttribute("aria-label",thinkingLine);tmp.innerHTML='<span class="typing-indicator" aria-hidden="true"><span></span><span></span><span></span></span><span class="thinking-label"></span>';tmp.querySelector(".thinking-label").textContent=thinkingLine;chatEl.appendChild(tmp);flickToBottom();
+ const thinkingLine=Math.random()<0.08?rareThinkingLines[Math.floor(Math.random()*rareThinkingLines.length)]:thinkingLines[Math.floor(Math.random()*thinkingLines.length)];tmp.setAttribute("aria-label",thinkingLine);tmp._slowT=setTimeout(()=>{const note=document.createElement("div");note.className="slow-note";note.textContent="This model may take a little longer than expected.";tmp.appendChild(note);requestAnimationFrame(()=>requestAnimationFrame(()=>note.classList.add("show")))},8000);tmp.innerHTML='<span class="typing-indicator" aria-hidden="true"><span></span><span></span><span></span></span><span class="thinking-label"></span>';tmp.querySelector(".thinking-label").textContent=thinkingLine;chatEl.appendChild(tmp);flickToBottom();
  try{
   let full,err=0,sources=[],thinking="",usedModel=null,limitNow=false,endedNow=false,usedTools=[],supportNow=false;
   if(API_URL){
@@ -1535,6 +1535,7 @@ async function answer(c,q){
    full=(RULES.find(([r])=>r.test(q.toLowerCase()))||[0,FALLBACK])[1]
   }
   if(limitNow){full="You've used your limit for now. Try again later.";await sleepUntilAbort(1100+Math.random()*500,controller.signal);if(responseWasStopped||run!==answerRunId)return}
+  clearTimeout(tmp._slowT);tmp.querySelector(".slow-note")?.remove();
   tmp.classList.remove("dim");
   let drawn;
   // A reply that arrives within a second is not typed out: it fades in as a new message, the same way a send does.
@@ -1552,6 +1553,7 @@ async function answer(c,q){
 
  }finally{
   if(run===answerRunId){
+   clearTimeout(tmp._slowT);
    if(responseWasStopped&&tmp.isConnected)tmp.remove();
    if(activeAnswerController===controller)activeAnswerController=null;
    setBusy(false);
