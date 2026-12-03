@@ -4161,7 +4161,7 @@ function updateSchoolNotice(){const pre=$("pre-school-reminder");if(pre){const o
 updateSchoolNotice();setInterval(updateSchoolNotice,10000);
 // Fade for show and hide: elements that start out hidden, or are added hidden, get the .fx class.
 // Skips elements that already animate their own open and close (modals, toasts, menus, the jump button).
-const FX_SKIP='#modal,.modal,.mcard,.toast-slot,.app-confirm-overlay,.cmenu,.pop,.info-pop,.jump-bottom';
+const FX_SKIP='#modal,.modal,.mcard,.toast-slot,.app-confirm-overlay,.cmenu,.pop,.info-pop,.jump-bottom,.answer-sources';
 function tagFx(root){
  if(!root||root.nodeType!==1)return;
  const hits=[root,...root.querySelectorAll("[hidden]")];
