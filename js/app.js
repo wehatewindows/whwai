@@ -1289,6 +1289,13 @@ function renderGateReason(message,info){
 function setGateBody(text){const b=$("gate-body");if(!b)return;b.textContent=text;b.hidden=!text}
 const WHATS_NEW_KEY="whwai.whatsNew.seen.v1",WHATS_NEW_VERSION="2026-10-20";
 const WHATS_NEW={intro:"",items:[]};
+// What's new: each item has an icon, an optional type tag (New, Improved, Fixed) and a title and description.
+const WN_ICON_KEYS=["sparkles","star","lightbulb","rocket","globe","shield","chart-column","wrench","pen-line","message-square","search","link","eye","activity","calendar","users","lock","circle-check","info","monitor","camera","music","book","heart","folder","flag"];
+const WN_KINDS={new:{label:"New",cls:"is-new"},improved:{label:"Improved",cls:"is-improved"},fixed:{label:"Fixed",cls:"is-fixed"}};
+function wnItemHTML(it){
+ const icon=WN_ICON_KEYS.includes(it.i)?it.i:"sparkles",kind=WN_KINDS[it.k];
+ return `<li class="wn-item"><span class="wn-ico" aria-hidden="true">${ic(icon,18,1.8)}</span><div class="wn-body"><div class="wn-head"><strong>${esc(it.t||"")}</strong>${kind?`<span class="wn-tag ${kind.cls}">${kind.label}</span>`:""}</div>${it.d?`<span class="wn-desc">${esc(it.d)}</span>`:""}</div></li>`;
+}
 function applyWhatsNewCfg(cfg){whatsNewCfg=cfg||whatsNewCfg;if(whatsNewCfg){WHATS_NEW.intro=whatsNewCfg.intro||"";WHATS_NEW.items=Array.isArray(whatsNewCfg.items)?whatsNewCfg.items:[]}}
 let whatsNewShownThisPage=false,whatsNewCfg=null;
 function whatsNewVersion(){return (whatsNewCfg&&whatsNewCfg.version)||WHATS_NEW_VERSION}
@@ -1302,7 +1309,7 @@ function showWhatsNewIfNeeded(force){
  }
  whatsNewShownThisPage=true;
  $("wn-intro").textContent=WHATS_NEW.intro;{const vEl=$("wn-ver");const v=whatsNewCfg&&whatsNewCfg.version?String(whatsNewCfg.version):"";vEl.textContent=v?"Version "+v:"";vEl.hidden=!v}
- $("wn-list").innerHTML=WHATS_NEW.items.map(it=>"<li><strong>"+esc(it.t)+"</strong><span>"+esc(it.d)+"</span></li>").join("");
+ $("wn-list").innerHTML=WHATS_NEW.items.map(wnItemHTML).join("");
  box.hidden=false;resetScroll();syncAppInert();
  $("wn-ok").onclick=()=>{hideEl(box);syncAppInert();try{localStorage.setItem(WHATS_NEW_KEY,whatsNewVersion())}catch(e){}if(!force)showAriesIntroOnce()};
  setTimeout(()=>{try{$("wn-ok").focus()}catch(e){}},50);
@@ -3775,13 +3782,51 @@ function renderAnnouncementAdmin(){
 function renderWhatsNewAdmin(){
  currentSettingsView="admin";
  const cur=(adminData&&adminData.settings)||{},wn=cur.whatsNew||{};
+ let items=(wn.items||[]).map(it=>({i:WN_ICON_KEYS.includes(it.i)?it.i:"sparkles",k:WN_KINDS[it.k]?it.k:"",t:it.t||"",d:it.d||""}));
  $("modal-title").textContent="What's new screen";
- mbody.innerHTML=`<form id="whatsnew-admin-form" class="account-form" autocomplete="off"><p class="sm">Shown once per browser. Change the version to show it again.</p><label class="check-row"><input id="wna-enabled" type="checkbox"${wn.enabled?" checked":""}> What's new screen enabled</label><label for="wna-version">Version</label><input id="wna-version" type="text" maxlength="40" value="${escapeAttr(wn.version||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-intro">Intro line (optional)</label><input id="wna-intro" type="text" maxlength="200" value="${escapeAttr(wn.intro||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-items">One per line: Title | Description (max 10)</label><textarea id="wna-items" rows="8" maxlength="3000" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" placeholder="Aries | Aries is the model you chat with.">${esc((wn.items||[]).map(it=>it.t+" | "+it.d).join("\n"))}</textarea><p class="access-error" id="wna-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="wna-back">Back</button><button type="submit" class="pbtn" id="wna-save">Save changes</button></div></form>`;
+ mbody.innerHTML=`<form id="whatsnew-admin-form" class="account-form wn-admin" autocomplete="off"><p class="sm">Shown once per browser. Change the version to show it again.</p><label class="check-row"><input id="wna-enabled" type="checkbox"${wn.enabled?" checked":""}> What's new screen enabled</label><label for="wna-version">Version</label><input id="wna-version" type="text" maxlength="40" value="${escapeAttr(wn.version||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-intro">Intro line (optional)</label><input id="wna-intro" type="text" maxlength="200" value="${escapeAttr(wn.intro||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><div class="wna-head"><span>Items</span><span class="wna-count" id="wna-count"></span></div><div class="wna-items" id="wna-items"></div><button type="button" class="pbtn wna-add" id="wna-add">${ic("plus",16,2)}<span>Add item</span></button><div class="wna-head"><span>Preview</span></div><div class="wn-preview"><p class="wn-intro" id="wna-prev-intro"></p><ul class="wn-list" id="wna-prev"></ul></div><p class="access-error" id="wna-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="wna-back">Back</button><button type="submit" class="pbtn" id="wna-save">Save changes</button></div></form>`;
+ const form=$("whatsnew-admin-form"),list=$("wna-items"),add=$("wna-add"),count=$("wna-count");
+ const kindButtons=[["","None"],["new","New"],["improved","Improved"],["fixed","Fixed"]];
+ const paintPreview=()=>{
+  $("wna-prev-intro").textContent=$("wna-intro").value.trim();
+  const shown=items.filter(it=>it.t||it.d);
+  $("wna-prev").innerHTML=shown.map(wnItemHTML).join("");
+  $("wn-preview-empty")?.remove();
+  if(!shown.length)$("wna-prev").insertAdjacentHTML("afterend",'<p class="sm" id="wn-preview-empty">Add an item to see it here.</p>');
+  count.textContent=items.length+" of 10";
+  add.disabled=items.length>=10;
+ };
+ const paintItems=()=>{
+  list.innerHTML=items.map((it,n)=>`<div class="wna-card"><div class="wna-row1"><details class="wna-icon"><summary title="Choose an icon" aria-label="Icon: ${it.i}">${ic(it.i,18,1.8)}</summary><div class="wna-icon-grid">${WN_ICON_KEYS.map(k=>`<button type="button" class="wna-icon-opt${k===it.i?" on":""}" data-n="${n}" data-icon="${k}" aria-label="${k}" title="${k}">${ic(k,18,1.8)}</button>`).join("")}</div></details><div class="wna-kinds" role="group" aria-label="Type">${kindButtons.map(([k,l])=>`<button type="button" class="wna-kind${it.k===k?" on":""}" data-n="${n}" data-kind="${k}">${l}</button>`).join("")}</div><div class="wna-move"><button type="button" class="wna-up" data-act="up" data-n="${n}" aria-label="Move up"${n===0?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" data-act="down" data-n="${n}" aria-label="Move down"${n===items.length-1?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" class="wna-remove" data-act="remove" data-n="${n}" aria-label="Remove item">${ic("x",16,2)}</button></div></div><input class="wna-title" data-n="${n}" data-f="t" maxlength="120" placeholder="Title" aria-label="Title" value="${escapeAttr(it.t)}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><textarea class="wna-desc" data-n="${n}" data-f="d" rows="2" maxlength="600" placeholder="What changed, in a sentence or two" aria-label="Description">${esc(it.d)}</textarea></div>`).join("");
+  if(!items.length)list.innerHTML='<p class="sm">No items yet. Add one to start.</p>';
+  paintPreview();
+ };
+ paintItems();
+ form.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="wna-intro"){paintPreview();return}
+  const n=Number(t.dataset.n),f=t.dataset.f;
+  if(f&&items[n]){items[n][f]=t.value;paintPreview()}
+ });
+ list.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const n=Number(b.dataset.n);
+  if(b.dataset.kind!==undefined&&items[n]){items[n].k=b.dataset.kind;paintItems();return}
+  if(b.dataset.icon&&items[n]){items[n].i=b.dataset.icon;paintItems();return}
+  if(b.dataset.act&&items[n]){
+   const act=b.dataset.act;
+   if(act==="remove")items.splice(n,1);
+   else{const to=act==="up"?n-1:n+1;if(to<0||to>=items.length)return;[items[n],items[to]]=[items[to],items[n]]}
+   paintItems();
+  }
+ });
+ add.onclick=()=>{if(items.length>=10)return;items.push({i:"sparkles",k:"new",t:"",d:""});paintItems();const last=list.querySelector(".wna-card:last-child .wna-title");if(last)last.focus()};
  $("wna-back").onclick=()=>renderAdminPanel("site");
- $("whatsnew-admin-form").onsubmit=async e=>{
+ form.onsubmit=async e=>{
   e.preventDefault();const b=$("wna-save"),error=$("wna-error");error.hidden=true;b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
   const site=(adminData&&adminData.settings)||{};
-  const settings={aiEnabled:!!site.aiEnabled,accessCodeRequired:!!site.accessCodeRequired,signupMode:site.signupMode||"code",siteNotice:site.siteNotice||"",siteNoticeDismissible:!!site.siteNoticeDismissible,siteNoticeOnGates:site.siteNoticeOnGates!==false,newAccessCode:"",whatsNewEnabled:$("wna-enabled").checked,whatsNewVersion:$("wna-version").value.trim(),whatsNewContent:{intro:$("wna-intro").value.trim(),items:$("wna-items").value.split("\n").map(line=>{const i=line.indexOf("|");return i<0?{t:line.trim(),d:""}:{t:line.slice(0,i).trim(),d:line.slice(i+1).trim()}}).filter(it=>it.t||it.d)}};
+  const saveItems=items.filter(it=>it.t.trim()||it.d.trim()).map(it=>({i:it.i,k:it.k,t:it.t.trim(),d:it.d.trim()}));
+  const settings={aiEnabled:!!site.aiEnabled,accessCodeRequired:!!site.accessCodeRequired,signupMode:site.signupMode||"code",siteNotice:site.siteNotice||"",siteNoticeDismissible:!!site.siteNoticeDismissible,siteNoticeOnGates:site.siteNoticeOnGates!==false,newAccessCode:"",whatsNewEnabled:$("wna-enabled").checked,whatsNewVersion:$("wna-version").value.trim(),whatsNewContent:{intro:$("wna-intro").value.trim(),items:saveItems}};
   try{
    const saved=await post({action:"admin_update_settings",settings});
    if(!saved||!saved.ok)throw Object.assign(new Error(saved&&saved.error||"failed"),{payload:saved});
