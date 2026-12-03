@@ -1802,15 +1802,3 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
 .msg-foot.foot-in{animation:fadeIn .24s ease both}
 
 .msg{transition:color .2s ease}
-/* Scheduled maintenance: announcement banner and gate countdown, styled like the site notice */
-.main .maint-banner{position:absolute;left:12px;right:12px;top:10px;z-index:4;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border:1px solid rgba(190,210,245,.7);border-radius:999px;background-color:rgba(232,241,255,.96);color:#24477e;font-size:13px;line-height:1.35;box-sizing:border-box;animation:bannerIn .32s cubic-bezier(.2,.7,.2,1) both}
-.maint-txt{flex:1 1 auto;min-width:0;display:grid;gap:1px}
-.maint-txt strong{font-size:13.5px;font-weight:600}
-.maint-txt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
-.maint-count{flex:none;font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
-.maint-gate-count{margin:10px auto 0;width:fit-content;font-variant-numeric:tabular-nums;font-weight:600;font-size:22px;padding:10px 22px;border-radius:999px;border:1px solid currentColor;color:inherit}
-.maint-gate-count[hidden]{display:none!important}
-@media (max-width:640px){.main .maint-banner{top:calc(var(--bar) + 6px);flex-wrap:wrap;padding:10px 12px;border-radius:20px}.maint-txt span{white-space:normal}}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .main .maint-banner{background-color:rgba(36,52,84,.96);border-color:#3a4a6b;color:#c9dbff}}
-:root[data-theme="dark"] .main .maint-banner{background-color:rgba(36,52,84,.96);border-color:#3a4a6b;color:#c9dbff}
-@media (prefers-reduced-motion:reduce){.main .maint-banner{animation:none}}

@@ -1401,7 +1401,6 @@ function applySiteStatus(status){
  siteStimDisabled=!!status.stimulationDisabled;siteSchoolOverride=!!status.schoolOverride;
  if(siteStimDisabled&&stimOn)setStimulation(false);
  renderSiteNotice();
- applyMaintenance(status.maintenance||null);
  updateSchoolLock();
 }
 let siteStatusBusy=false;
@@ -2997,59 +2996,6 @@ const bannerObserver=new MutationObserver(()=>{cancelAnimationFrame(bannerFrame)
 if($("banner-stack"))bannerObserver.observe($("banner-stack"),{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"],characterData:true});
 window.addEventListener("resize",()=>layoutBanners());
 window.addEventListener("resize",()=>document.querySelectorAll(".thought-panel").forEach(p=>{if(p._bubble)p.style.width=p._bubble.offsetWidth+"px"}));
-// Scheduled maintenance. The server sends maintenance:{state:"announced"|"active",startAt,endAt,reason,serverNow} (ms since epoch; endAt 0 means until further notice).
-let maintCfg=null,maintOffset=0,maintTick=null,maintPollT=null,maintGate=false,maintWait=null;
-function maintNow(){return Date.now()+maintOffset}
-function maintFmt(ms){const s=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h,m,x].map(n=>String(n).padStart(2,"0")).join(":")}
-function applyMaintenance(m){
- if(!m||!m.state){maintCfg=null;clearMaintUi();return}
- maintCfg=m;maintOffset=(Number(m.serverNow)||Date.now())-Date.now();
- if(!maintPollT)maintPollT=setInterval(()=>refreshSiteStatus(),30000);
- if(m.state==="announced"){showMaintBanner();if(!maintTick)startMaintTick()}
- else if(m.state==="active"){
-  $("maint-banner")?.remove();
-  if(!maintTick)startMaintTick();
-  if(busy){if(!maintWait)maintWait=setInterval(()=>{if(!busy){clearInterval(maintWait);maintWait=null;showMaintGate()}},400)}
-  else if(!maintGate)showMaintGate();
- }
-}
-function clearMaintUi(){
- clearInterval(maintTick);maintTick=null;clearInterval(maintPollT);maintPollT=null;clearInterval(maintWait);maintWait=null;
- $("maint-banner")?.remove();
- if(maintGate){maintGate=false;location.reload()}
-}
-function showMaintBanner(){
- let el=$("maint-banner");
- if(!el){
-  el=document.createElement("div");el.id="maint-banner";el.className="maint-banner";el.setAttribute("role","status");
-  el.innerHTML='<div class="maint-txt"><strong>Scheduled maintenance</strong><span id="maint-reason"></span></div><div class="maint-count" id="maint-count"></div>';
-  const main=document.querySelector(".main");if(main)main.prepend(el);
- }
- $("maint-reason").textContent=maintCfg.reason||"WHWai will be briefly unavailable.";
-}
-function startMaintTick(){
- const tick=()=>{
-  const m=maintCfg;if(!m){clearInterval(maintTick);maintTick=null;return}
-  if(m.state==="announced"){
-   const c=$("maint-count");if(c)c.textContent="Starts in "+maintFmt(m.startAt-maintNow());
-   if(maintNow()>=m.startAt)refreshSiteStatus();
-  }else if(m.state==="active"){
-   if(m.endAt&&maintNow()>=m.endAt){location.reload();return}
-   const c=$("maint-gate-count");if(c)c.textContent=m.endAt?"Back in "+maintFmt(m.endAt-maintNow()):"Until further notice";
-  }
- };
- tick();maintTick=setInterval(tick,1000);
-}
-function showMaintGate(){
- maintGate=true;
- if(!aiDisabled)showAIDisabled();
- swapText(accessTitle,"We'll be right back");
- setGateBody(maintCfg&&maintCfg.reason?maintCfg.reason:"WHWai is down for scheduled maintenance.");
- let c=$("maint-gate-count");
- if(!c){c=document.createElement("div");c.id="maint-gate-count";c.className="maint-gate-count";c.setAttribute("role","timer");const body=$("gate-body");if(body)body.after(c)}
- c.hidden=false;
- startMaintTick();
-}
 function renderSiteNotice(){
  const has=!!siteNoticeText;
  const g=$("gate-notice");if(g){g.textContent=siteNoticeText;g.hidden=!(has&&siteNoticeOnGates)}
