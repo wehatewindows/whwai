@@ -491,9 +491,11 @@ chatEl.addEventListener("touchmove",e=>{const y=e.touches[0]?e.touches[0].client
 chatEl.addEventListener("keydown",()=>{lastUserScroll=performance.now()},{passive:true});
 chatEl.addEventListener("scroll",()=>{
  if(chatEl.clientHeight===0)return;
+ const st=chatEl.scrollTop,up=st<lastScrollTop-0.5;lastScrollTop=st;
+ if(up&&performance.now()-lastUserScroll<500){pinnedBottom=false;return}
  if(near()&&(!busy||performance.now()-lastUserScroll<500))pinnedBottom=true;else if(performance.now()-lastUserScroll<500)pinnedBottom=false;
 },{passive:true});
-let panelHoldUntil=0;
+let panelHoldUntil=0,lastScrollTop=0;
 // Holds the view at the bottom while it is pinned. Skips frames during the flick and when the chat is hidden.
 function keepPinned(){if(pinnedBottom&&chatEl.clientHeight>0&&performance.now()>flickUntil&&performance.now()>panelHoldUntil&&chatEl.scrollTop+chatEl.clientHeight<chatEl.scrollHeight-1)chatEl.scrollTop=chatEl.scrollHeight}
 new ResizeObserver(keepPinned).observe(chatEl);
@@ -1044,7 +1046,7 @@ function renderChat(fresh){
  if(footFadeNext){footFadeNext=false;const fs=chatEl.querySelectorAll(".msg-foot");if(fs.length)fs[fs.length-1].classList.add("foot-in")}
  const newest=[...chatEl.querySelectorAll(".msg")].pop();[...chatEl.querySelectorAll(".chart-retry")].forEach(x=>{if(newest&&x.closest(".msg")===newest)x.onclick=regen;else x.remove()});
  if(switching)pinnedBottom=true;
- if(fresh)flickToBottom();else if(switching||pinnedBottom)toBottom();else chatEl.scrollTop=prevTop;
+ if(fresh){chatEl.scrollTop=prevTop;flickToBottom()}else if(switching||pinnedBottom)toBottom();else chatEl.scrollTop=prevTop;
  updateJump();
 }
 const plain=t=>t.replace(/\*\*(.+?)\*\*/g,"$1").replace(/^[-*] /gm,"\u2022 ");
@@ -1238,7 +1240,7 @@ function syncFromValue(){
 function autoSubmitBoxes(){const n=boxCount();if(accessBoxWrap.hidden||accessBusy||!n)return;if(accessInput.value.length===n)accessForm.requestSubmit()}
 function afterWrongCode(){
  if(accessBoxWrap.hidden){accessInput.select();return}
- accessInput.value="";syncFromValue();accessInput.focus();
+ accessInput.value="";syncFromValue();if(gateCanFocus())accessInput.focus();
 }
 accessInput.addEventListener("input",()=>{clearCodeError();syncFromValue();autoSubmitBoxes()});
 syncFromValue();
@@ -1258,7 +1260,8 @@ function syncAppInert(){
 setInterval(syncAppInert,250);
 function openApp(force){if(accountDisabledGate)return;if(aiDisabled&&!force)return;document.body.classList.remove("access-locked");hideEl(accessGate,250);updateSchoolLock();$("app-frame").removeAttribute("aria-hidden");flushAccountResume();setTimeout(revealAppData,0);setTimeout(()=>{if(!showWhatsNewIfNeeded())showAriesIntroOnce()},650)}
 function unlockEarlyAccess(token,expiresAt){if(aiDisabled)return;accessUnlocked=true;try{const until=Number(expiresAt)||Date.now()+ACCESS_TTL;localStorage.setItem(ACCESS_STORAGE_KEY,String(until));localStorage.setItem(ACCESS_TOKEN_KEY,String(token||""))}catch(e){}openApp();if(accountSession&&accountSession.token&&!(accountSession.user&&accountSession.user.username)&&typeof resumeAccountSession==="function")resumeAccountSession()}
-function lockEarlyAccess(showGate){if(accountDisabledGate||browserDisabledGate)return;try{localStorage.removeItem(ACCESS_STORAGE_KEY);localStorage.removeItem(ACCESS_TOKEN_KEY)}catch(e){}document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.remove("disabled-mode","account-off");swapText(accessTitle,"Enter early access code");$("gate-body").hidden=true;$("gate-actions").hidden=true;accessForm.hidden=false;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=false;$("access-admin-form").hidden=true;if(showGate){accessInput.value="";setTimeout(()=>accessInput.focus(),50)}}
+function gateCanFocus(){return !window.matchMedia||matchMedia("(hover:hover) and (pointer:fine)").matches}
+function lockEarlyAccess(showGate){if(accountDisabledGate||browserDisabledGate)return;try{localStorage.removeItem(ACCESS_STORAGE_KEY);localStorage.removeItem(ACCESS_TOKEN_KEY)}catch(e){}document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.remove("disabled-mode","account-off");swapText(accessTitle,"Enter early access code");$("gate-body").hidden=true;$("gate-actions").hidden=true;accessForm.hidden=false;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=false;$("access-admin-form").hidden=true;if(showGate){accessInput.value="";syncFromValue()}if(gateCanFocus())setTimeout(()=>{if(!accessGate.hidden)accessInput.focus()},50)}
 function showAIDisabled(){aiDisabled=true;refreshSendState();try{localStorage.removeItem(ACCESS_STORAGE_KEY);localStorage.removeItem(ACCESS_TOKEN_KEY)}catch(e){}document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.add("disabled-mode");swapText(accessTitle,"WHWai is currently disabled");$("gate-actions").hidden=true;accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=false;setGateBody("Please check back later.")}
 function hstText(ms){try{return new Date(Number(ms)).toLocaleString("en-US",{timeZone:"Pacific/Honolulu",weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+" HST"}catch(e){return ""}}
 function renderGateReason(message,info){
@@ -4126,7 +4129,7 @@ function openSettings(initialRenderer,deskSection){
 }
 function gateAdminMode(open){
  const form=$("access-admin-form"),link=$("access-admin-open");form.hidden=!open;link.hidden=!!open;accessForm.hidden=!!open||aiDisabled;accessError.hidden=true;$("access-admin-error").hidden=true;
- if(open){$("access-admin-user").focus()}else if(!aiDisabled){if(accessBoxWrap.hidden)accessInput.focus();else accessBoxes[0].focus()}
+ if(open){$("access-admin-user").focus()}else if(!aiDisabled){if(gateCanFocus())accessInput.focus()}
 }
 $("access-admin-open").onclick=()=>gateAdminMode(true);$("access-admin-back").onclick=()=>gateAdminMode(false);
 $("access-admin-form").onsubmit=async e=>{
