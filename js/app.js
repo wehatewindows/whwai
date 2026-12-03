@@ -3782,47 +3782,59 @@ function renderAnnouncementAdmin(){
 function renderWhatsNewAdmin(){
  currentSettingsView="admin";
  const cur=(adminData&&adminData.settings)||{},wn=cur.whatsNew||{};
- let items=(wn.items||[]).map(it=>({i:WN_ICON_KEYS.includes(it.i)?it.i:"sparkles",k:WN_KINDS[it.k]?it.k:"",t:it.t||"",d:it.d||""}));
+ let items=(wn.items||[]).map(it=>({_id:uid(),i:WN_ICON_KEYS.includes(it.i)?it.i:"sparkles",k:WN_KINDS[it.k]?it.k:"",t:it.t||"",d:it.d||""}));
  $("modal-title").textContent="What's new screen";
  mbody.innerHTML=`<form id="whatsnew-admin-form" class="account-form wn-admin" autocomplete="off"><p class="sm">Shown once per browser. Change the version to show it again.</p><label class="check-row"><input id="wna-enabled" type="checkbox"${wn.enabled?" checked":""}> What's new screen enabled</label><label for="wna-version">Version</label><input id="wna-version" type="text" maxlength="40" value="${escapeAttr(wn.version||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-intro">Intro line (optional)</label><input id="wna-intro" type="text" maxlength="200" value="${escapeAttr(wn.intro||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><div class="wna-head"><span>Items</span><span class="wna-count" id="wna-count"></span></div><div class="wna-items" id="wna-items"></div><button type="button" class="pbtn wna-add" id="wna-add">${ic("plus",16,2)}<span>Add item</span></button><div class="wna-head"><span>Preview</span></div><div class="wn-preview"><p class="wn-intro" id="wna-prev-intro"></p><ul class="wn-list" id="wna-prev"></ul></div><p class="access-error" id="wna-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="wna-back">Back</button><button type="submit" class="pbtn" id="wna-save">Save changes</button></div></form>`;
  const form=$("whatsnew-admin-form"),list=$("wna-items"),add=$("wna-add"),count=$("wna-count");
  const kindButtons=[["","None"],["new","New"],["improved","Improved"],["fixed","Fixed"]];
- let freshIdx=-1;
- const paintPreview=()=>{
+ let freshId="*",pending=false;
+ const cardEl=n=>list.querySelectorAll(".wna-card")[n];
+ const paintPreview=(still=false)=>{
+  const prev=$("wna-prev");
   $("wna-prev-intro").textContent=$("wna-intro").value.trim();
   const shown=items.filter(it=>it.t||it.d);
-  $("wna-prev").innerHTML=shown.map((it,i)=>wnItemHTML(it,i)).join("");
+  prev.classList.toggle("wn-still",still);
+  prev.innerHTML=shown.map((it,i)=>wnItemHTML(it,i)).join("");
   $("wn-preview-empty")?.remove();
-  if(!shown.length)$("wna-prev").insertAdjacentHTML("afterend",'<p class="sm" id="wn-preview-empty">Add an item to see it here.</p>');
+  if(!shown.length)prev.insertAdjacentHTML("afterend",'<p class="sm" id="wn-preview-empty">Add an item to see it here.</p>');
   count.textContent=items.length+" of 10";
   add.disabled=items.length>=10;
  };
  const paintItems=()=>{
-  list.innerHTML=items.map((it,n)=>`<div class="wna-card${n===freshIdx?" wna-enter":""}"><div class="wna-row1"><details class="wna-icon"><summary title="Choose an icon" aria-label="Icon: ${it.i}">${ic(it.i,18,1.8)}</summary><div class="wna-icon-grid">${WN_ICON_KEYS.map(k=>`<button type="button" class="wna-icon-opt${k===it.i?" on":""}" data-n="${n}" data-icon="${k}" aria-label="${k}" title="${k}">${ic(k,18,1.8)}</button>`).join("")}</div></details><div class="wna-kinds" role="group" aria-label="Type">${kindButtons.map(([k,l])=>`<button type="button" class="wna-kind${it.k===k?" on":""}" data-n="${n}" data-kind="${k}">${l}</button>`).join("")}</div><div class="wna-move"><button type="button" class="wna-up" data-act="up" data-n="${n}" aria-label="Move up"${n===0?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" data-act="down" data-n="${n}" aria-label="Move down"${n===items.length-1?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" class="wna-remove" data-act="remove" data-n="${n}" aria-label="Remove item">${ic("x",16,2)}</button></div></div><input class="wna-title" data-n="${n}" data-f="t" maxlength="120" placeholder="Title" aria-label="Title" value="${escapeAttr(it.t)}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><textarea class="wna-desc" data-n="${n}" data-f="d" rows="2" maxlength="600" placeholder="What changed, in a sentence or two" aria-label="Description">${esc(it.d)}</textarea></div>`).join("");
-  freshIdx=-1;
+  const before=new Map([...list.querySelectorAll(".wna-card")].map(el=>[el.dataset.id,el.getBoundingClientRect()]));
+  list.innerHTML=items.map((it,n)=>`<div class="wna-card${freshId==="*"||it._id===freshId?" wna-enter":""}" data-id="${it._id}" style="--i:${n}"><div class="wna-row1"><details class="wna-icon"><summary title="Choose an icon" aria-label="Icon: ${it.i}">${ic(it.i,18,1.8)}</summary><div class="wna-icon-grid">${WN_ICON_KEYS.map(k=>`<button type="button" class="wna-icon-opt${k===it.i?" on":""}" data-n="${n}" data-icon="${k}" aria-label="${k}" title="${k}">${ic(k,18,1.8)}</button>`).join("")}</div></details><div class="wna-kinds" role="group" aria-label="Type">${kindButtons.map(([k,l])=>`<button type="button" class="wna-kind${it.k===k?" on":""}" data-n="${n}" data-kind="${k}">${l}</button>`).join("")}</div><div class="wna-move"><button type="button" class="wna-up" data-act="up" data-n="${n}" aria-label="Move up"${n===0?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" data-act="down" data-n="${n}" aria-label="Move down"${n===items.length-1?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" class="wna-remove" data-act="remove" data-n="${n}" aria-label="Remove item">${ic("x",16,2)}</button></div></div><input class="wna-title" data-n="${n}" data-f="t" maxlength="120" placeholder="Title" aria-label="Title" value="${escapeAttr(it.t)}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><textarea class="wna-desc" data-n="${n}" data-f="d" rows="2" maxlength="600" placeholder="What changed, in a sentence or two" aria-label="Description">${esc(it.d)}</textarea></div>`).join("");
   if(!items.length)list.innerHTML='<p class="sm">No items yet. Add one to start.</p>';
-  paintPreview();
+  if(before.size)list.querySelectorAll(".wna-card").forEach(el=>{const b=before.get(el.dataset.id);if(!b||!el.animate)return;const a=el.getBoundingClientRect(),dy=b.top-a.top;if(Math.abs(dy)>1)el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.7,.2,1)"})});
+  freshId=null;
+  paintPreview(false);
  };
  paintItems();
  form.addEventListener("input",e=>{
   const t=e.target;
-  if(t.id==="wna-intro"){paintPreview();return}
+  if(t.id==="wna-intro"){paintPreview(true);return}
   const n=Number(t.dataset.n),f=t.dataset.f;
-  if(f&&items[n]){items[n][f]=t.value;paintPreview()}
+  if(f&&items[n]){items[n][f]=t.value;paintPreview(true)}
  });
  list.addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
-  const n=Number(b.dataset.n);
-  if(b.dataset.kind!==undefined&&items[n]){items[n].k=b.dataset.kind;paintItems();return}
-  if(b.dataset.icon&&items[n]){items[n].i=b.dataset.icon;paintItems();return}
-  if(b.dataset.act&&items[n]){
-   const act=b.dataset.act;
-   if(act==="remove")items.splice(n,1);
-   else{const to=act==="up"?n-1:n+1;if(to<0||to>=items.length)return;[items[n],items[to]]=[items[to],items[n]]}
-   paintItems();
+  const b=e.target.closest("button");if(!b||pending)return;
+  const n=Number(b.dataset.n);if(!items[n])return;
+  if(b.dataset.kind!==undefined){items[n].k=b.dataset.kind;paintItems();return}
+  if(b.dataset.icon){items[n].i=b.dataset.icon;paintItems();return}
+  const act=b.dataset.act;if(!act)return;
+  if(act==="remove"){
+   const el=cardEl(n);pending=true;
+   if(el)el.classList.add("wna-leave");
+   setTimeout(()=>{items.splice(n,1);pending=false;paintItems()},el?200:0);
+   return;
   }
+  const to=act==="up"?n-1:n+1;if(to<0||to>=items.length)return;
+  [items[n],items[to]]=[items[to],items[n]];paintItems();
  });
- add.onclick=()=>{if(items.length>=10)return;items.push({i:"sparkles",k:"new",t:"",d:""});freshIdx=items.length-1;paintItems();const last=list.querySelector(".wna-card:last-child .wna-title");if(last)last.focus()};
+ add.onclick=()=>{
+  if(items.length>=10)return;
+  const it={_id:uid(),i:"sparkles",k:"new",t:"",d:""};items.push(it);freshId=it._id;paintItems();
+  const last=list.querySelector(".wna-card:last-child .wna-title");if(last)last.focus();
+ };
  $("wna-back").onclick=()=>renderAdminPanel("site");
  form.onsubmit=async e=>{
   e.preventDefault();const b=$("wna-save"),error=$("wna-error");error.hidden=true;b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
