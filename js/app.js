@@ -1292,9 +1292,9 @@ const WHATS_NEW={intro:"",items:[]};
 // What's new: each item has an icon, an optional type tag (New, Improved, Fixed) and a title and description.
 const WN_ICON_KEYS=["sparkles","star","lightbulb","rocket","globe","shield","chart-column","wrench","pen-line","message-square","search","link","eye","activity","calendar","users","lock","circle-check","info","monitor","camera","music","book","heart","folder","flag"];
 const WN_KINDS={new:{label:"New",cls:"is-new"},improved:{label:"Improved",cls:"is-improved"},fixed:{label:"Fixed",cls:"is-fixed"}};
-function wnItemHTML(it){
+function wnItemHTML(it,i=0){
  const icon=WN_ICON_KEYS.includes(it.i)?it.i:"sparkles",kind=WN_KINDS[it.k];
- return `<li class="wn-item"><span class="wn-ico" aria-hidden="true">${ic(icon,18,1.8)}</span><div class="wn-body"><div class="wn-head"><strong>${esc(it.t||"")}</strong>${kind?`<span class="wn-tag ${kind.cls}">${kind.label}</span>`:""}</div>${it.d?`<span class="wn-desc">${esc(it.d)}</span>`:""}</div></li>`;
+ return `<li class="wn-item" style="--i:${i}"><span class="wn-ico" aria-hidden="true">${ic(icon,18,1.8)}</span><div class="wn-body"><div class="wn-head"><strong>${esc(it.t||"")}</strong>${kind?`<span class="wn-tag ${kind.cls}">${kind.label}</span>`:""}</div>${it.d?`<span class="wn-desc">${esc(it.d)}</span>`:""}</div></li>`;
 }
 function applyWhatsNewCfg(cfg){whatsNewCfg=cfg||whatsNewCfg;if(whatsNewCfg){WHATS_NEW.intro=whatsNewCfg.intro||"";WHATS_NEW.items=Array.isArray(whatsNewCfg.items)?whatsNewCfg.items:[]}}
 let whatsNewShownThisPage=false,whatsNewCfg=null;
@@ -1309,7 +1309,7 @@ function showWhatsNewIfNeeded(force){
  }
  whatsNewShownThisPage=true;
  $("wn-intro").textContent=WHATS_NEW.intro;{const vEl=$("wn-ver");const v=whatsNewCfg&&whatsNewCfg.version?String(whatsNewCfg.version):"";vEl.textContent=v?"Version "+v:"";vEl.hidden=!v}
- $("wn-list").innerHTML=WHATS_NEW.items.map(wnItemHTML).join("");
+ $("wn-list").innerHTML=WHATS_NEW.items.map((it,i)=>wnItemHTML(it,i)).join("");
  box.hidden=false;resetScroll();syncAppInert();
  $("wn-ok").onclick=()=>{hideEl(box);syncAppInert();try{localStorage.setItem(WHATS_NEW_KEY,whatsNewVersion())}catch(e){}if(!force)showAriesIntroOnce()};
  setTimeout(()=>{try{$("wn-ok").focus()}catch(e){}},50);
@@ -3787,17 +3787,19 @@ function renderWhatsNewAdmin(){
  mbody.innerHTML=`<form id="whatsnew-admin-form" class="account-form wn-admin" autocomplete="off"><p class="sm">Shown once per browser. Change the version to show it again.</p><label class="check-row"><input id="wna-enabled" type="checkbox"${wn.enabled?" checked":""}> What's new screen enabled</label><label for="wna-version">Version</label><input id="wna-version" type="text" maxlength="40" value="${escapeAttr(wn.version||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><label for="wna-intro">Intro line (optional)</label><input id="wna-intro" type="text" maxlength="200" value="${escapeAttr(wn.intro||"")}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><div class="wna-head"><span>Items</span><span class="wna-count" id="wna-count"></span></div><div class="wna-items" id="wna-items"></div><button type="button" class="pbtn wna-add" id="wna-add">${ic("plus",16,2)}<span>Add item</span></button><div class="wna-head"><span>Preview</span></div><div class="wn-preview"><p class="wn-intro" id="wna-prev-intro"></p><ul class="wn-list" id="wna-prev"></ul></div><p class="access-error" id="wna-error" role="status" aria-live="polite" hidden></p><div class="data-toolbar"><button type="button" class="pbtn" id="wna-back">Back</button><button type="submit" class="pbtn" id="wna-save">Save changes</button></div></form>`;
  const form=$("whatsnew-admin-form"),list=$("wna-items"),add=$("wna-add"),count=$("wna-count");
  const kindButtons=[["","None"],["new","New"],["improved","Improved"],["fixed","Fixed"]];
+ let freshIdx=-1;
  const paintPreview=()=>{
   $("wna-prev-intro").textContent=$("wna-intro").value.trim();
   const shown=items.filter(it=>it.t||it.d);
-  $("wna-prev").innerHTML=shown.map(wnItemHTML).join("");
+  $("wna-prev").innerHTML=shown.map((it,i)=>wnItemHTML(it,i)).join("");
   $("wn-preview-empty")?.remove();
   if(!shown.length)$("wna-prev").insertAdjacentHTML("afterend",'<p class="sm" id="wn-preview-empty">Add an item to see it here.</p>');
   count.textContent=items.length+" of 10";
   add.disabled=items.length>=10;
  };
  const paintItems=()=>{
-  list.innerHTML=items.map((it,n)=>`<div class="wna-card"><div class="wna-row1"><details class="wna-icon"><summary title="Choose an icon" aria-label="Icon: ${it.i}">${ic(it.i,18,1.8)}</summary><div class="wna-icon-grid">${WN_ICON_KEYS.map(k=>`<button type="button" class="wna-icon-opt${k===it.i?" on":""}" data-n="${n}" data-icon="${k}" aria-label="${k}" title="${k}">${ic(k,18,1.8)}</button>`).join("")}</div></details><div class="wna-kinds" role="group" aria-label="Type">${kindButtons.map(([k,l])=>`<button type="button" class="wna-kind${it.k===k?" on":""}" data-n="${n}" data-kind="${k}">${l}</button>`).join("")}</div><div class="wna-move"><button type="button" class="wna-up" data-act="up" data-n="${n}" aria-label="Move up"${n===0?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" data-act="down" data-n="${n}" aria-label="Move down"${n===items.length-1?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" class="wna-remove" data-act="remove" data-n="${n}" aria-label="Remove item">${ic("x",16,2)}</button></div></div><input class="wna-title" data-n="${n}" data-f="t" maxlength="120" placeholder="Title" aria-label="Title" value="${escapeAttr(it.t)}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><textarea class="wna-desc" data-n="${n}" data-f="d" rows="2" maxlength="600" placeholder="What changed, in a sentence or two" aria-label="Description">${esc(it.d)}</textarea></div>`).join("");
+  list.innerHTML=items.map((it,n)=>`<div class="wna-card${n===freshIdx?" wna-enter":""}"><div class="wna-row1"><details class="wna-icon"><summary title="Choose an icon" aria-label="Icon: ${it.i}">${ic(it.i,18,1.8)}</summary><div class="wna-icon-grid">${WN_ICON_KEYS.map(k=>`<button type="button" class="wna-icon-opt${k===it.i?" on":""}" data-n="${n}" data-icon="${k}" aria-label="${k}" title="${k}">${ic(k,18,1.8)}</button>`).join("")}</div></details><div class="wna-kinds" role="group" aria-label="Type">${kindButtons.map(([k,l])=>`<button type="button" class="wna-kind${it.k===k?" on":""}" data-n="${n}" data-kind="${k}">${l}</button>`).join("")}</div><div class="wna-move"><button type="button" class="wna-up" data-act="up" data-n="${n}" aria-label="Move up"${n===0?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" data-act="down" data-n="${n}" aria-label="Move down"${n===items.length-1?" disabled":""}>${ic("chevron-down",16,2)}</button><button type="button" class="wna-remove" data-act="remove" data-n="${n}" aria-label="Remove item">${ic("x",16,2)}</button></div></div><input class="wna-title" data-n="${n}" data-f="t" maxlength="120" placeholder="Title" aria-label="Title" value="${escapeAttr(it.t)}" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true"><textarea class="wna-desc" data-n="${n}" data-f="d" rows="2" maxlength="600" placeholder="What changed, in a sentence or two" aria-label="Description">${esc(it.d)}</textarea></div>`).join("");
+  freshIdx=-1;
   if(!items.length)list.innerHTML='<p class="sm">No items yet. Add one to start.</p>';
   paintPreview();
  };
@@ -3820,7 +3822,7 @@ function renderWhatsNewAdmin(){
    paintItems();
   }
  });
- add.onclick=()=>{if(items.length>=10)return;items.push({i:"sparkles",k:"new",t:"",d:""});paintItems();const last=list.querySelector(".wna-card:last-child .wna-title");if(last)last.focus()};
+ add.onclick=()=>{if(items.length>=10)return;items.push({i:"sparkles",k:"new",t:"",d:""});freshIdx=items.length-1;paintItems();const last=list.querySelector(".wna-card:last-child .wna-title");if(last)last.focus()};
  $("wna-back").onclick=()=>renderAdminPanel("site");
  form.onsubmit=async e=>{
   e.preventDefault();const b=$("wna-save"),error=$("wna-error");error.hidden=true;b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
