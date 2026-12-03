@@ -1498,7 +1498,7 @@ async function retitle(id){
 async function answer(c,q){
  const run=++answerRunId,controller=new AbortController(),startedAt=performance.now();let fastReply=false;
  followOn=false;pinnedBottom=false;responseWasStopped=false;activeAnswerController=controller;setBusy(true);
- const tmp=document.createElement("div");tmp.className="msg dim fresh";tmp.setAttribute("role","status");
+ const tmp=document.createElement("div");tmp.className="msg dim";tmp.setAttribute("role","status");
  const activeModelName=(availableModels.find(m=>m.id===selectedModelId())||availableModels[0]||{name:"WHWai"}).name;const thinkingLines=[activeModelName+" is thinking…",activeModelName+" is working on it…",activeModelName+" is putting it together…",activeModelName+" is checking that…",activeModelName+" is almost there…",activeModelName+" is working…"];
  const rareThinkingLines=["idk ask chatgpt","The tiny calculators are meeting…","Consulting the office plant…","My last two neurons are syncing…","The pixels are negotiating…"];
  const thinkingLine=Math.random()<0.08?rareThinkingLines[Math.floor(Math.random()*rareThinkingLines.length)]:thinkingLines[Math.floor(Math.random()*thinkingLines.length)];tmp.setAttribute("aria-label",thinkingLine);tmp.innerHTML='<span class="typing-indicator" aria-hidden="true"><span></span><span></span><span></span></span><span class="thinking-label"></span>';tmp.querySelector(".thinking-label").textContent=thinkingLine;chatEl.appendChild(tmp);flickToBottom();
@@ -1585,9 +1585,9 @@ function setVelaLimit(kind,until){
  refreshSendState();
 }
 function velaLimitText(v){
- if(v.kind==="daily")return"You've used Vela's limit for today. Try again after midnight Hawaii time, or use Aries in the meantime.";
+ if(v.kind==="daily")return"You've used Vela's limit for today. Try again after midnight Hawaii time.";
  const mins=Math.max(1,Math.ceil((v.until-Date.now())/60000));
- return`You've used Vela's limit for now. Try again in about ${mins} minute${mins===1?"":"s"}, or use Aries in the meantime.`;
+ return`You've used Vela's limit for now. Try again in about ${mins} minute${mins===1?"":"s"}.`;
 }
 let lastShowLimit=null;
 function refreshSendState(){
@@ -1602,7 +1602,7 @@ function refreshSendState(){
    const sp=lb.querySelector("span"),act=lb.querySelector(".lb-actions");
    const txt=velaShown?velaLimitText(vela):`You've used today's ${GUEST_LIMIT} free messages. Sign in or create an account for more, or try again after midnight Hawaii time.`;
    if(sp&&sp.textContent!==txt)sp.textContent=txt;
-   if(act)act.hidden=velaShown;
+   if(act){act.hidden=false;const ua=$("limit-use-aries"),si=$("limit-signin"),su=$("limit-signup");if(ua)ua.hidden=!velaShown;if(si)si.hidden=velaShown;if(su)su.hidden=velaShown}
   }
  }
  if(lastShowLimit===true&&!showLimit&&!busy)renderChat();
@@ -1640,9 +1640,9 @@ function sendNow(){
  if(!accountReady){toast("Checking your account session. Please wait.");return}
  if(accountSession&&accountSession.user&&accountSession.user.mustChange){renderRequiredPasswordChange();return}
  ta.value="";fit();let c=C();
-   if(!c){c={id:uid(),t:makeTitle(q),auto:1,u:Date.now(),model:S.model||"aries-1",m:[]};S.chats.push(c);S.cur=c.id}
+   if(!c){c={id:uid(),t:makeTitle(q),auto:1,u:Date.now(),model:S.model||"aries-1",m:[]};S.chats.push(c);S.cur=c.id;lastChatRenderId=c.id}
  c.m.push({r:"u",x:q,at:Date.now()});
- c.u=Date.now();touch(c);save();renderList();renderChat(true);answer(c,q);
+ c.u=Date.now();touch(c);save();renderList();chatEl.classList.remove("chat-in");clearTimeout(chatEl._inT);renderChat(true);answer(c,q);
 }
 function regen(){
  const c=C();if(busy||!c||c.ended)return;c.m.pop();touch(c);
@@ -1791,6 +1791,7 @@ $("aries-info-got-it").onclick=()=>hideAriesIntro(true);
 sendBtn.onclick=()=>{if(busy){stopAnswer();return}const r=sendBlockReason();if(r){blockToast(r);return}send()};
 $("limit-signin").onclick=()=>openSettings(()=>renderAccountAuth("login"));
 $("limit-signup").onclick=()=>openSettings(()=>renderAccountAuth("signup"));
+$("limit-use-aries").onclick=()=>{const c=C();S.model="aries-1";if(c){c.model="aries-1";touch(c)}save();paintModelSelection();refreshSendState();if(c)setTimeout(renderChat,160);setTimeout(showAriesIntroOnce,100)};
 refreshSendState();
 setInterval(refreshSendState,60000);
 ta.addEventListener("input",()=>fit(true));ta.addEventListener("scroll",()=>syncComposerVisual(false));ta.addEventListener("select",()=>syncComposerVisual(false));ta.addEventListener("keyup",()=>syncComposerVisual(false));ta.addEventListener("pointerup",()=>syncComposerVisual(false));window.addEventListener("resize",()=>syncComposerVisual(false));fit();
