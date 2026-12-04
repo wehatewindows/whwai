@@ -4087,22 +4087,22 @@ async function runDisableAction(action,targetId){
  const payload=edit?Object.assign({action:"admin_account_action",accountAction:"update_disabled_reason",targetId:targetId},form):Object.assign({action:"admin_account_action",accountAction:"disable",targetId:targetId,dataMode:dataMode,disableBrowsers:alsoBrowsers},form);
  await runAccountOp(targetId,edit?null:{status:"disabled"},()=>post(payload),edit?"Reason updated.":"Account updated.");
 }
-/* Reasons for account warnings. A milder, separate list from the disable reasons; each text is what the user sees. */
+/* Reasons for account warnings. A milder, separate list from the disable reasons. Each label says what happened; each text tells the user what is expected. */
 const WARN_PRESETS=[
 {title:"Misuse of WHWai",subs:[
-{sub:"Breaking or disrupting the service",text:"Breaking, disrupting, or bypassing WHWai isn’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled."},
-{sub:"Malware or spam",text:"Malware, spam, and other harmful material aren’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled."}]},
+{sub:"Trying to break, disrupt, or bypass the service",text:"Attempts to break, disrupt, or get around WHWai’s limits aren’t allowed. Continued misuse may lead to your account being disabled."},
+{sub:"Sending malware, spam, or other harmful material",text:"Sending malware, spam, or other harmful material through WHWai isn’t allowed. Continued misuse may lead to your account being disabled."}]},
 {title:"Account sharing",subs:[
-{sub:"Using someone else's account",text:"Sharing an account or using someone else’s isn’t allowed. This is a warning for account sharing."}]},
+{sub:"Using or sharing an account that isn’t yours",text:"Each person needs their own account. Signing in to, or letting someone else use, an account that isn’t yours isn’t allowed. Continued sharing may lead to your account being disabled."}]},
 {title:"Off-task use",subs:[
-{sub:"Using WHWai during school hours",text:"This is a warning for using WHWai during school hours."}]},
+{sub:"Using WHWai during school hours",text:"WHWai can’t be used during school hours. Use it outside of class time."}]},
 {title:"Harassment or harmful content",subs:[
-{sub:"Targeting people",text:"Harassment and threats aren’t allowed. This is a warning for targeting someone."},
-{sub:"Sharing harmful content",text:"Harmful, hateful, or explicit content isn’t allowed. This is a warning for sharing it."}]},
+{sub:"Harassing, threatening, or targeting someone",text:"WHWai can’t be used to harass, threaten, or target another person. Continued behavior like this may lead to your account being disabled."},
+{sub:"Sharing hateful, explicit, or otherwise harmful content",text:"Hateful, explicit, or otherwise harmful content can’t be shared through WHWai. Continued sharing may lead to your account being disabled."}]},
 {title:"Excessive use",subs:[
-{sub:"Service limits exceeded",text:"This is a warning for exceeding service limits."}]},
+{sub:"Sending too many requests in a short time",text:"Your account sent more requests than WHWai allows in a short time. Slow down. Repeated excessive use may lead to your account being disabled."}]},
 {title:"Terms violation",subs:[
-{sub:"General violation",text:"This is a warning for violating the Terms of Use."}]}
+{sub:"General violation of the Terms of Use",text:"Your activity went against the Terms of Use. Review the Terms before continuing. Further violations may lead to your account being disabled."}]}
 ];
 /* Account warnings use the same screen layout as a disabled account. Shown one at a time; each needs the Terms of Use agreement. */
 let warnQueue=[],warnShowing=false;
