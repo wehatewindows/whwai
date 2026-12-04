@@ -3495,6 +3495,7 @@ function renderAdminPanel(tab,query){
  if(isDeskSettings()&&!mbodyOuter.querySelector(":scope > .set-wrap.desk")){if(tab)adminTab=tab;if(query!=null)adminQuery=query;renderDeskSettings("admin:"+adminTab);return}
  currentSettingsView="admin";if(tab&&tab!==adminTab){adminFilterOpen=null;if(tab==="usage")adminUsageView="summary"}if(tab)adminTab=tab;if(query!=null)adminQuery=query;
  const generation=++adminPanelGeneration;
+ if(adminTab==="accounts")startAccountLive();else stopAccountLive();
  const inlineAdmin=mbody.classList.contains("set-pane");
  if(!inlineAdmin)$("modal-title").textContent="Admin panel";
  mbody.innerHTML=inlineAdmin?`<div id="admin-content" aria-live="polite"></div><div class="data-toolbar"><button type="button" class="pbtn" id="admin-refresh">Refresh</button></div>`:`<div class="admin-nav">${[["site","Site"],["accounts","Accounts"],["flags","Flags"],["usage","Usage"],["audit","Audit log"]].map(t=>`<button type="button" class="pbtn ${adminTab===t[0]?"active":""}" data-admin-tab="${t[0]}">${t[1]}</button>`).join("")}</div><div id="admin-content" aria-live="polite"></div><div class="data-toolbar"><button type="button" class="pbtn" id="admin-back">Back to Settings</button><button type="button" class="pbtn" id="admin-refresh">Refresh</button></div>`;
@@ -3860,6 +3861,26 @@ function paintAdminAccounts(box){
  paintAccountList();
 }
 function isOtherAdminRow(a){if(accountSession&&accountSession.user&&accountSession.user.isBootstrap)return false;return a.role==="admin"&&(!accountSession||!accountSession.user||a.username!==accountSession.user.username)}
+/* Live account status: while the Accounts list is open, check the server every few seconds and repaint if a status or warning count changed. */
+const ACCOUNT_LIVE_MS=10000;
+let acctLiveTimer=null,acctLiveBusy=false;
+function startAccountLive(){if(acctLiveTimer===null)acctLiveTimer=setInterval(pollAccountStatuses,ACCOUNT_LIVE_MS)}
+function stopAccountLive(){if(acctLiveTimer!==null){clearInterval(acctLiveTimer);acctLiveTimer=null}}
+async function pollAccountStatuses(){
+ if(modal.hidden||closingModal||currentSettingsView!=="admin"||adminTab!=="accounts"){stopAccountLive();return}
+ if(document.hidden||acctLiveBusy||acctMenuId!==null||accountsWorking.size||!adminData)return;
+ acctLiveBusy=true;
+ try{
+  const r=await post({action:"admin_account_statuses"});
+  if(!r||!r.ok||!adminData)return;
+  const now=new Map(r.accounts.map(a=>[a.id,a])),before=adminData.accounts||[];
+  const changed=r.accounts.length!==before.length||before.some(a=>{const n=now.get(a.id);return !n||n.status!==a.status||n.role!==a.role||(Number(n.pendingWarnings)||0)!==(Number(a.pendingWarnings)||0)});
+  if(!changed)return;
+  await adminFetch(true);
+  if(!modal.hidden&&currentSettingsView==="admin"&&adminTab==="accounts")paintAdminTab();
+ }catch(e){}
+ finally{acctLiveBusy=false}
+}
 function paintAccountList(){
  const target=$("admin-account-results");if(!target||!adminData)return;
  closeAcctMenu();
