@@ -2604,6 +2604,7 @@ async function resumeAccountSession(){
   if(!result||!result.user)throw new Error("invalid_session");
   accountSession.user=result.user;accountReady=true;applyModelList();
   if(result.user.mustChange){renderRequiredPasswordChange();return}
+  if(result.warnings&&result.warnings.length)showWarnings(result.warnings);
   refreshSettingsPane();
   accountInitialSyncPending=true;renderChat();
   await syncAccountChatsNow();
@@ -3874,12 +3875,12 @@ function paintAccountList(){
  [...target.querySelectorAll("article.admin-account")].forEach((el,i)=>{if(list[i]&&isOtherAdminRow(list[i]))el.insertAdjacentHTML("beforeend",'<p class="sm acct-lock">Only this admin can change this account.</p>')});
 }
 function acctMoreHtml(a){const other=isOtherAdminRow(a);return '<button type="button" class="acct-more" aria-haspopup="menu" aria-expanded="false" aria-label="Account options for '+escapeAttr(a.username)+'" title="'+(other?"Only this admin can change this account":"Account options")+'"'+(other?' disabled':'')+'>'+ic(DOTS,18)+'</button>'}
-const ACCT_ICONS={disable_browser:'monitor-x',edit_browser_reason:'monitor',enable_browser:'monitor-check',flag:'flag',disable:'ban',enable:'circle-check',edit_reason:PEN,reset_password:'key-round',force_signout:'log-out',promote:'shield-plus',demote:'shield-minus',delete:TRASH};
+const ACCT_ICONS={warn:'triangle-alert',history:'clock',disable_browser:'monitor-x',edit_browser_reason:'monitor',enable_browser:'monitor-check',flag:'flag',disable:'ban',enable:'circle-check',edit_reason:PEN,reset_password:'key-round',force_signout:'log-out',promote:'shield-plus',demote:'shield-minus',delete:TRASH};
 function accountMenuHtml(a){
  const id=escapeAttr(a.id),item=(action,label,extra,cls)=>'<button type="button" role="menuitem" class="'+(cls||"")+'" data-account-action="'+action+'" data-target-id="'+id+'"'+(extra||"")+'>'+ic(ACCT_ICONS[action]||"",16)+'<span>'+esc(label)+'</span></button>';
  const self=!!(accountSession&&accountSession.user&&a.username===accountSession.user.username);
  const selfOff=' disabled title="Not available on your own admin account"';
- let h=item("flag","Flag account");
+ let h=item("warn","Warn account",self?selfOff:"")+item("history","Account history")+item("flag","Flag account");
  h+=a.status==="active"?item("disable","Disable account",self?selfOff:""):item("enable","Enable account");
  if(a.status==="disabled")h+=item("edit_reason","Edit reason");
  h+=item("reset_password","Reset password",self?selfOff:"")+item("force_signout","Sign out everywhere",self?selfOff:"");
@@ -4083,7 +4084,127 @@ async function runDisableAction(action,targetId){
  const payload=edit?Object.assign({action:"admin_account_action",accountAction:"update_disabled_reason",targetId:targetId},form):Object.assign({action:"admin_account_action",accountAction:"disable",targetId:targetId,dataMode:dataMode,disableBrowsers:alsoBrowsers},form);
  await runAccountOp(targetId,edit?null:{status:"disabled"},()=>post(payload),edit?"Reason updated.":"Account updated.");
 }
+/* Warning wording for each disable reason preset, keyed by "group-index". Same reasons, written as warnings. */
+const WARNING_TEXTS={
+"0-0":"Breaking, disrupting, or bypassing WHWai isn’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled.",
+"0-1":"Malware, spam, and other harmful material aren’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled.",
+"1-0":"Sharing an account or using someone else’s isn’t allowed. This is a warning for account sharing.",
+"2-0":"Repeated failed sign-ins were detected. Please review your account activity.",
+"2-1":"Sign-ins from unusual locations were detected. Please review your account activity.",
+"3-0":"This is a warning for using WHWai during school hours.",
+"4-0":"Harassment and threats aren’t allowed. This is a warning for targeting someone.",
+"4-1":"Harmful, hateful, or explicit content isn’t allowed. This is a warning for sharing it.",
+"5-0":"Viewing or signing in to someone else’s account isn’t allowed. This is a warning for that.",
+"6-0":"Automated use isn’t allowed. This is a warning for it.",
+"6-1":"This is a warning for exceeding service limits.",
+"7-0":"This is a warning for violating the Terms of Use.",
+"8-0":"Your account needs a security check. Please complete it to keep using WHWai."
+};
+/* Account warnings use the same screen layout as a disabled account. Shown one at a time; each needs the Terms of Use agreement. */
+let warnQueue=[],warnShowing=false;
+function showWarnings(list){
+ warnQueue=(list||[]).slice();if(!warnQueue.length)return;
+ if(!warnShowing){
+  warnShowing=true;
+  document.body.classList.add("access-locked");showEl(accessGate);$("app-frame").setAttribute("aria-hidden","true");
+  accessCard.classList.add("disabled-mode","account-off");swapText(accessTitle,"Account warning");
+  accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";
+  $("access-admin-open").hidden=true;const wn=$("wn");if(wn)wn.hidden=true;
+  resetScroll();
+ }
+ renderNextWarning();
+}
+function renderNextWarning(){
+ if(!warnQueue.length){finishWarnings();return}
+ const w=warnQueue[0],body=$("gate-body"),btn=$("gate-signout"),dl=$("gate-download"),st=$("gate-status");
+ const who=accountSession&&accountSession.user?accountSession.user.username:"";
+ let h=who?'<div class="policy-takeaways gate-box"><strong>User</strong><p class="gate-box-text">'+esc(who)+'</p></div>':"";
+ h+='<div class="policy-takeaways gate-box"><strong>Reason</strong><p class="gate-box-text">'+esc(w.title||"Warning")+'</p>'+(w.sub?'<p class="gate-box-text">'+esc(w.sub)+'</p>':'')+'</div>';
+ if(w.text)h+='<p class="gate-reason-text">'+esc(w.text)+'</p>';
+ h+='<label class="gate-agree"><input type="checkbox" id="warn-agree"><span>I agree to follow the <a href="#" data-legal="terms">Terms of Use</a>.</span></label>';
+ body.innerHTML=h;body.hidden=false;body.classList.remove("swap");void body.offsetWidth;body.classList.add("swap");
+ body.querySelectorAll("[data-legal]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openLegalPanel(a.dataset.legal)}));
+ $("warn-agree").addEventListener("change",()=>{btn.disabled=!$("warn-agree").checked});
+ dl.hidden=true;btn.textContent="Continue";btn.disabled=true;btn.onclick=continueWarning;
+ $("gate-actions").hidden=false;
+ st.hidden=warnQueue.length<2;st.textContent=warnQueue.length+" warnings to review";
+}
+async function continueWarning(){
+ const w=warnQueue[0],btn=$("gate-signout"),box=$("warn-agree");
+ if(!w||!box||!box.checked)return;
+ btn.disabled=true;
+ try{
+  const r=await post({action:"account_warning_ack",sessionToken:accountSession&&accountSession.token,warningId:w.id,agreed:true});
+  if(r&&r.ok){warnQueue.shift();renderNextWarning();return}
+  toast((r&&r.message)||"Couldn't save your agreement. Try again.");
+ }catch(e){toast("Couldn't save your agreement. Try again.")}
+ btn.disabled=!($("warn-agree")&&$("warn-agree").checked);
+}
+function finishWarnings(){
+ warnShowing=false;
+ accessCard.classList.remove("disabled-mode","account-off");swapText(accessTitle,"Enter early access code");
+ accessForm.hidden=false;
+ $("gate-body").hidden=true;$("gate-body").innerHTML="";$("gate-actions").hidden=true;$("gate-status").hidden=true;
+ $("gate-download").hidden=true;$("gate-signout").disabled=false;$("gate-signout").textContent="Sign out";
+ openApp();
+}
+
+/* Admin: warn an account. Reasons are the same presets as account disables, plus a custom reason. */
+async function runWarnAccount(targetId){
+ const map={},items=[];
+ DISABLE_PRESETS.forEach((p,i)=>p.subs.forEach((s,j)=>{const v=i+"-"+j;map[v]={title:p.title,sub:s.sub,text:WARNING_TEXTS[v]||s.text};items.push({value:v,label:p.title+": "+s.sub})}));
+ items.push({value:"custom",label:"Custom reason"});
+ items[0].checked=true;
+ const accepted=await appConfirm({title:"Warn this account?",message:"The user sees this warning the next time they open WHWai and must agree to the Terms of Use before continuing. It stays in their account history until you delete it there.",confirmLabel:"Send warning",danger:true,icon:"triangle-alert",input:{label:"Custom reason (used only when Custom reason is selected)"},radios:{label:"Reason",items:items}});
+ if(!accepted){if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");return}
+ const picked=document.querySelector('input[name="app-confirm-radio"]:checked');
+ const v=picked?picked.value:"custom";
+ const input=$("app-confirm-input");
+ const payload=v==="custom"||!map[v]?{reasonTitle:"",reasonSub:"",reasonText:input?input.value.trim():""}:{reasonTitle:map[v].title,reasonSub:map[v].sub,reasonText:map[v].text};
+ const r=await post(Object.assign({action:"admin_warn_account",accountId:targetId},payload));
+ toast(r&&r.ok?"Warning sent.":((r&&r.message)||"Couldn't send the warning."));
+ if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");
+}
+
+/* Admin: account history (flags, warnings and audit events). Deleting asks for a second click. */
+function closeAccountHistory(){const ov=$("history-overlay");if(ov&&!ov.hidden)hideEl(ov,180)}
+function historyRow(kind,id,when,title,body,extra){
+ return '<div class="hist-row"><div class="hist-top"><span class="hist-when">'+esc(when)+'</span>'+(extra||'')+(kind?'<button type="button" class="pbtn hist-del" data-kind="'+kind+'" data-id="'+escapeAttr(id)+'">Delete</button>':'')+'</div><p class="hist-title">'+esc(title)+'</p>'+(body?'<p class="hist-body">'+esc(body)+'</p>':'')+'</div>';
+}
+function renderAccountHistory(r){
+ const body=$("history-body");
+ const when=t=>t?new Date(t).toLocaleString():"";
+ const warnings=(r.warnings||[]).map(w=>historyRow("warning",w.id,when(w.createdAt),w.title||"Custom reason",w.text,'<span class="hist-tag">'+(w.status==="acknowledged"?"Agreed":"Pending")+'</span>')).join("");
+ const flags=(r.flags||[]).map(f=>historyRow("flag",f.id,when(f.createdAt),f.type||"Flag",f.summary,'<span class="hist-tag">'+esc(f.status==="open"?"Open":"Cleared")+'</span>')).join("");
+ const events=(r.events||[]).map(e=>historyRow("",e.id,when(e.createdAt),(lbl=>lbl.charAt(0).toUpperCase()+lbl.slice(1))(e.action.replace(/_/g," ")),e.detail,'<span class="hist-tag">'+esc(e.actor)+'</span>')).join("");
+ const section=(t,html)=>'<h3 class="hist-h">'+t+'</h3>'+(html||'<p class="hist-empty">Nothing here.</p>');
+ body.innerHTML=section("Warnings",warnings)+section("Flags",flags)+section("Activity",events);
+}
+async function openAccountHistory(targetId){
+ const ov=$("history-overlay");if(ov._lt){clearTimeout(ov._lt);ov._lt=null}ov.classList.remove("leaving");showEl(ov);
+ $("history-title").textContent="Account history";
+ $("history-body").innerHTML='<p class="hist-empty">Loading…</p>';
+ $("history-close").onclick=closeAccountHistory;
+ const r=await post({action:"admin_account_history",accountId:targetId});
+ if(!r||!r.ok){$("history-body").innerHTML='<p class="hist-empty">'+esc((r&&r.message)||"Couldn't load this account's history.")+'</p>';return}
+ $("history-title").textContent="History for "+r.username;
+ renderAccountHistory(r);
+}
+$("history-overlay").addEventListener("click",e=>{if(e.target===$("history-overlay"))closeAccountHistory()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("history-overlay").hidden)closeAccountHistory()});
+$("history-body").addEventListener("click",async e=>{
+ const b=e.target.closest(".hist-del");if(!b)return;
+ if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirm delete";return}
+ b.disabled=true;
+ const isWarning=b.dataset.kind==="warning";
+ const r=await post(isWarning?{action:"admin_delete_warning",warningId:b.dataset.id}:{action:"admin_delete_flag",flagId:b.dataset.id});
+ if(!r||!r.ok){toast((r&&r.message)||"Couldn't delete that record.");b.disabled=false;b.dataset.armed="0";b.textContent="Delete";return}
+ const row=b.closest(".hist-row");row.classList.add("hist-leaving");setTimeout(()=>row.remove(),200);
+ toast("Removed from account history.");
+});
 async function runAdminAccountAction(action,targetId){
+ if(action==="warn")return runWarnAccount(targetId);
+ if(action==="history")return openAccountHistory(targetId);
  if(action==="disable"||action==="edit_reason")return runDisableAction(action,targetId);
  if(action==="disable_browser"||action==="edit_browser_reason")return runBrowserAction(action,targetId);
  if(action==="flag")return runFlagAccount(targetId);

@@ -351,6 +351,27 @@ body.access-locked .frame{filter:blur(22px);pointer-events:none;user-select:none
 .access-card.disabled-mode{width:min(100%,340px);padding:22px}
 .access-card.disabled-mode h2{margin:0;font-weight:500}
 @media(prefers-reduced-motion:reduce){.access-card{animation:none}}
+.history-overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px;box-sizing:border-box}
+.history-overlay[hidden]{display:none}
+.gate-agree{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer}
+.gate-agree a{color:#2559c9;text-decoration:none}.gate-agree a:hover{text-decoration:underline}
+.history-card{width:min(100%,560px);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box;padding:22px;background:var(--side);color:var(--ink);border:1px solid var(--sel);border-radius:12px}
+.history-title{margin:0;font-size:18px;font-weight:600}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.history-body{overflow:auto;margin-top:12px}
+.hist-h{font-size:13px;letter-spacing:.02em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+.hist-row{padding:10px 0;border-top:1px solid var(--sel)}
+.hist-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hist-when{font-size:12px;color:var(--mute);margin-right:auto}
+.hist-title{margin:4px 0 2px;font-size:14px;font-weight:600}
+.hist-body{margin:0;white-space:pre-wrap}
+.hist-tag{font-size:12px;padding:2px 9px;border:1px solid var(--sel);border-radius:999px;color:var(--mute)}
+.hist-del{font-size:12px;padding:3px 10px}
+.history-overlay:not([hidden]){animation:fadeIn .18s ease both}
+.history-overlay:not([hidden]) .history-card{animation:cardIn .26s cubic-bezier(.2,.7,.2,1) both}
+.hist-row{animation:noticeIn .2s cubic-bezier(.2,.7,.2,1) both}
+.hist-leaving{opacity:0;transform:translateY(-4px);transition:opacity .2s ease,transform .2s ease}
+@media (prefers-reduced-motion:reduce){.history-overlay,.history-card,.hist-row,.hist-leaving,.swap{animation:none!important;transition:none!important}}
 
 
 
