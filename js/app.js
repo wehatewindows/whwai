@@ -2484,8 +2484,15 @@ document.addEventListener("pointerup",stimChargeEnd);
 document.addEventListener("pointercancel",stimChargeEnd);
 ta.addEventListener("input",()=>{if(!stimOn)return;const now=Date.now();if(now-stimLastKey<35)return;stimLastKey=now;stimTone(stimNote()*2,.05,"triangle",.03);const r=ta.getBoundingClientRect();const d=document.createElement("div");d.className="stim-spark";d.style.left=(r.left+20+Math.random()*(Math.max(20,r.width-40)))+"px";d.style.top=(r.top+r.height/2)+"px";d.style.background="hsl("+Math.floor(Math.random()*360)+" 95% 65%)";document.body.appendChild(d);d.addEventListener("animationend",()=>d.remove(),{once:true})});
 
-async function askStimulation(){const ok=await appConfirm({title:"Enable stimulation mode?",message:"",confirmLabel:"Enable",danger:false,standalone:true});if(ok)setStimulation(true)}
-orb.addEventListener("click",()=>{if(stimOn||siteStimDisabled)return;const now=Date.now();stimTaps=stimTaps.filter(t=>now-t<3000);stimTaps.push(now);if(stimTaps.length>=5){stimTaps=[];askStimulation()}});
+// Easter egg: five quick taps pop the orb like a balloon (stimulation mode off only); it reinflates after a few seconds.
+function orbPop(){
+ if(orb._popping)return;orb._popping=true;
+ orb.classList.add("popping");
+ setTimeout(()=>{orb.classList.remove("popping");orb.classList.add("popped");
+  setTimeout(()=>{orb.classList.remove("popped");orb.classList.add("inflating");
+   setTimeout(()=>{orb.classList.remove("inflating");orb._popping=false},750)},3000)},260);
+}
+orb.addEventListener("click",()=>{if(stimOn||orb._popping)return;const now=Date.now();stimTaps=stimTaps.filter(t=>now-t<3000);stimTaps.push(now);if(stimTaps.length>=5){stimTaps=[];orbPop()}});
 let smsg="",currentSettingsView="settings",closeModalTimer=null,closingModal=false,siteSignupMode="code",siteNoticeText="",siteStatusLoaded=false;
 const touch=c=>{c.mu=Date.now()};
 function clearAccountSession(){setTimeout(updateSchoolLock,0);if(accountSyncTimer!==null){clearTimeout(accountSyncTimer);accountSyncTimer=null}accountSession=null;applyModelList();accountSyncFailed=false;renderSyncStatus();refreshSendState();accountReady=true;accountInitialSyncPending=false;accountMergePendingToast=false;try{localStorage.removeItem(ACCOUNT_SESSION_STORAGE_KEY)}catch(e){}}
