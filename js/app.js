@@ -4102,7 +4102,7 @@ const WARN_PRESETS=[
 {title:"Excessive use",subs:[
 {sub:"Sending too many requests in a short time",text:"Your account sent more requests than WHWai allows in a short time. Slow down. Repeated excessive use may lead to your account being disabled."}]},
 {title:"Terms violation",subs:[
-{sub:"General violation of the Terms of Use",text:"Your activity went against the Terms of Use. Review the Terms before continuing. Further violations may lead to your account being disabled."}]}
+{sub:"General violation of the Terms of Use",text:"Your activity went against the Terms of Use. Further violations may lead to your account being disabled."}]}
 ];
 /* Account warnings use the same screen layout as a disabled account. Shown one at a time; each needs the Terms of Use agreement. */
 let warnQueue=[],warnShowing=false;
