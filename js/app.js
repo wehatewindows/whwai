@@ -4026,20 +4026,21 @@ const DISABLE_PRESETS=[
 const DISABLE_DATA_RADIOS={label:"Chats",items:[{value:"keep",label:"Keep",hint:"Stay on the account. No download.",checked:true},{value:"download",label:"Download only",hint:"Chats can be downloaded and stay on the account."},{value:"download_delete",label:"Download, then delete",hint:"Deleted after the download."},{value:"delete",label:"Delete now",hint:"Deleted immediately. Can’t be undone."}]};
 function reasonRadioHtml(v,label,sel){return '<label class="radio-row reason-option"><input type="radio" name="dis-preset" value="'+escapeAttr(v)+'"'+(sel===v?" checked":"")+'><span>'+esc(label)+'</span></label>'}
 function disableFormHtml(cur,warn){
- let sel="custom";const c=cur||{};
- DISABLE_PRESETS.forEach((p,i)=>p.subs.forEach((s,j)=>{if(c.title===p.title&&c.sub===s.sub&&c.text===s.text)sel=i+"-"+j}));
- const groups=DISABLE_PRESETS.map((p,i)=>'<div class="reason-group"><p class="reason-group-title">'+esc(p.title)+'</p>'+p.subs.map((s,j)=>reasonRadioHtml(i+"-"+j,s.sub,sel)).join("")+"</div>").join("");
+ const P=warn?WARN_PRESETS:DISABLE_PRESETS;let sel="custom";const c=cur||{};
+ P.forEach((p,i)=>p.subs.forEach((s,j)=>{if(c.title===p.title&&c.sub===s.sub&&c.text===s.text)sel=i+"-"+j}));
+ const groups=P.map((p,i)=>'<div class="reason-group"><p class="reason-group-title">'+esc(p.title)+'</p>'+p.subs.map((s,j)=>reasonRadioHtml(i+"-"+j,s.sub,sel)).join("")+"</div>").join("");
  const custom=sel==="custom"?String(c.text||""):"";
  const re=c.reenableAt?new Date(Number(c.reenableAt)+36e5*10).toISOString().slice(0,16):"";
  return '<div class="disable-form"><button type="button" class="reason-row-btn" id="dis-reason-open" aria-haspopup="true"><span class="reason-row-label">Reason</span><span class="reason-row-value" id="dis-reason-now"></span>'+ic('chevron-right',16)+'</button><div class="reason-view" id="dis-reason-view" hidden><fieldset class="reason-set" id="dis-reasons">'+groups+'<div class="reason-group">'+reasonRadioHtml("custom","Custom reason",sel)+'</div></fieldset><div class="data-toolbar"><button type="button" class="pbtn" id="dis-reason-back">Back to disable form</button></div></div><p class="sm dis-preview" id="dis-preview"></p><textarea id="dis-custom" class="reason-input" rows="3" maxlength="'+(warn?300:200)+'" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" hidden>'+esc(custom)+'</textarea>'+(warn?'':'<div class="reenable-card"><label class="switch-row reenable-row"><span class="card-ico tone-caution-ico" aria-hidden="true">'+ic('clock',18,1.8)+'</span><span><strong>Re-enable on a date</strong><small>Pick a time in HST. Leave it off to keep the account disabled until you enable it.</small></span><input type="checkbox" id="dis-reenable-on"'+(re?" checked":"")+'><span class="switch-ui"></span></label><div class="reenable-when" id="dis-reenable-wrap"'+(re?"":" hidden")+'><label class="sm reason-label" for="dis-reenable-m">Re-enable at (HST)</label><input type="hidden" id="dis-reenable" value="'+escapeAttr(re)+'"><div id="dis-picker"></div></div></div>')+'</div>';
 }
 function wireDisableForm(warn){
+ const P=warn?WARN_PRESETS:DISABLE_PRESETS;
  mbody.classList.remove("reason-picking");
  const prev=$("dis-preview"),custom=$("dis-custom");
  const radios=[...document.querySelectorAll('input[name="dis-preset"]')];
  const form=document.querySelector(".disable-form"),view=$("dis-reason-view"),openBtn=$("dis-reason-open"),backBtn=$("dis-reason-back"),now=$("dis-reason-now");
  let titleBefore="";
- const update=()=>{const r=document.querySelector('input[name="dis-preset"]:checked');const v=r?r.value:"custom";const isCustom=v==="custom";custom.hidden=!isCustom;if(isCustom){now.textContent="Custom reason";prev.textContent=""}else{const [i,j]=v.split("-").map(Number);now.textContent=DISABLE_PRESETS[i].title+" · "+DISABLE_PRESETS[i].subs[j].sub;prev.textContent="The user sees: "+(warn&&WARNING_TEXTS[v]||subjectText(DISABLE_PRESETS[i].subs[j].text))}};
+ const update=()=>{const r=document.querySelector('input[name="dis-preset"]:checked');const v=r?r.value:"custom";const isCustom=v==="custom";custom.hidden=!isCustom;if(isCustom){now.textContent="Custom reason";prev.textContent=""}else{const [i,j]=v.split("-").map(Number);now.textContent=P[i].title+" · "+P[i].subs[j].sub;prev.textContent="The user sees: "+(warn?P[i].subs[j].text:subjectText(P[i].subs[j].text))}};
  const showPicker=()=>{const t=$("modal-title");titleBefore=t?t.textContent:"";if(t)t.textContent="Choose a reason";form.classList.add("picking");view.hidden=false;mbody.classList.add("reason-picking");openBtn.setAttribute("aria-expanded","true");animateMenuContent();for(let el=view;el;el=el.parentElement){if(el.scrollTop)el.scrollTop=0}const c=document.querySelector('input[name="dis-preset"]:checked');setTimeout(()=>{try{(c||backBtn).focus({preventScroll:true})}catch(e){}for(let el=view;el;el=el.parentElement){if(el.scrollTop)el.scrollTop=0}},0)};
  const hidePicker=()=>{if(view.hidden)return;view.hidden=true;form.classList.remove("picking");mbody.classList.remove("reason-picking");openBtn.setAttribute("aria-expanded","false");animateMenuContent();const t=$("modal-title");if(t&&titleBefore)t.textContent=titleBefore;try{openBtn.focus()}catch(e){}};
  openBtn.onclick=showPicker;backBtn.onclick=hidePicker;
@@ -4086,22 +4087,23 @@ async function runDisableAction(action,targetId){
  const payload=edit?Object.assign({action:"admin_account_action",accountAction:"update_disabled_reason",targetId:targetId},form):Object.assign({action:"admin_account_action",accountAction:"disable",targetId:targetId,dataMode:dataMode,disableBrowsers:alsoBrowsers},form);
  await runAccountOp(targetId,edit?null:{status:"disabled"},()=>post(payload),edit?"Reason updated.":"Account updated.");
 }
-/* Warning wording for each disable reason preset, keyed by "group-index". Same reasons, written as warnings. */
-const WARNING_TEXTS={
-"0-0":"Breaking, disrupting, or bypassing WHWai isn’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled.",
-"0-1":"Malware, spam, and other harmful material aren’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled.",
-"1-0":"Sharing an account or using someone else’s isn’t allowed. This is a warning for account sharing.",
-"2-0":"Repeated failed sign-ins were detected. Please review your account activity.",
-"2-1":"Sign-ins from unusual locations were detected. Please review your account activity.",
-"3-0":"This is a warning for using WHWai during school hours.",
-"4-0":"Harassment and threats aren’t allowed. This is a warning for targeting someone.",
-"4-1":"Harmful, hateful, or explicit content isn’t allowed. This is a warning for sharing it.",
-"5-0":"Viewing or signing in to someone else’s account isn’t allowed. This is a warning for that.",
-"6-0":"Automated use isn’t allowed. This is a warning for it.",
-"6-1":"This is a warning for exceeding service limits.",
-"7-0":"This is a warning for violating the Terms of Use.",
-"8-0":"Your account needs a security check. Please complete it to keep using WHWai."
-};
+/* Reasons for account warnings. A milder, separate list from the disable reasons; each text is what the user sees. */
+const WARN_PRESETS=[
+{title:"Misuse of WHWai",subs:[
+{sub:"Breaking or disrupting the service",text:"Breaking, disrupting, or bypassing WHWai isn’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled."},
+{sub:"Malware or spam",text:"Malware, spam, and other harmful material aren’t allowed. This is a warning for misuse. Further misuse may lead to your account being disabled."}]},
+{title:"Account sharing",subs:[
+{sub:"Using someone else's account",text:"Sharing an account or using someone else’s isn’t allowed. This is a warning for account sharing."}]},
+{title:"Off-task use",subs:[
+{sub:"Using WHWai during school hours",text:"This is a warning for using WHWai during school hours."}]},
+{title:"Harassment or harmful content",subs:[
+{sub:"Targeting people",text:"Harassment and threats aren’t allowed. This is a warning for targeting someone."},
+{sub:"Sharing harmful content",text:"Harmful, hateful, or explicit content isn’t allowed. This is a warning for sharing it."}]},
+{title:"Excessive use",subs:[
+{sub:"Service limits exceeded",text:"This is a warning for exceeding service limits."}]},
+{title:"Terms violation",subs:[
+{sub:"General violation",text:"This is a warning for violating the Terms of Use."}]}
+];
 /* Account warnings use the same screen layout as a disabled account. Shown one at a time; each needs the Terms of Use agreement. */
 let warnQueue=[],warnShowing=false;
 function showWarnings(list){
@@ -4156,8 +4158,8 @@ function finishWarnings(){
 function warnReasonOf_(){
  const r=document.querySelector('input[name="dis-preset"]:checked');const v=r?r.value:"custom";
  if(v==="custom")return {reasonTitle:"",reasonSub:"",reasonText:($("dis-custom")||{value:""}).value.trim()};
- const [i,j]=v.split("-").map(Number),p=DISABLE_PRESETS[i],s=p.subs[j];
- return {reasonTitle:p.title,reasonSub:s.sub,reasonText:WARNING_TEXTS[v]||s.text};
+ const [i,j]=v.split("-").map(Number),p=WARN_PRESETS[i],s=p.subs[j];
+ return {reasonTitle:p.title,reasonSub:s.sub,reasonText:s.text};
 }
 /* Admin: warn an account. Same reason picker as disabling an account; the preview shows the warning the user will see. */
 async function runWarnAccount(targetId){
