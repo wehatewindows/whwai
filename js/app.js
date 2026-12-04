@@ -1261,7 +1261,7 @@ setInterval(syncAppInert,250);
 function openApp(force){if(accountDisabledGate)return;if(aiDisabled&&!force)return;document.body.classList.remove("access-locked");hideEl(accessGate,250);updateSchoolLock();$("app-frame").removeAttribute("aria-hidden");flushAccountResume();setTimeout(revealAppData,0);setTimeout(()=>{if(!showWhatsNewIfNeeded())showAriesIntroOnce()},650)}
 function unlockEarlyAccess(token,expiresAt){if(aiDisabled)return;accessUnlocked=true;try{const until=Number(expiresAt)||Date.now()+ACCESS_TTL;localStorage.setItem(ACCESS_STORAGE_KEY,String(until));localStorage.setItem(ACCESS_TOKEN_KEY,String(token||""))}catch(e){}openApp();if(accountSession&&accountSession.token&&!(accountSession.user&&accountSession.user.username)&&typeof resumeAccountSession==="function")resumeAccountSession()}
 function gateCanFocus(){return !window.matchMedia||matchMedia("(hover:hover) and (pointer:fine)").matches}
-function lockEarlyAccess(showGate){if(accountDisabledGate||browserDisabledGate)return;try{localStorage.removeItem(ACCESS_STORAGE_KEY);localStorage.removeItem(ACCESS_TOKEN_KEY)}catch(e){}document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.remove("disabled-mode","account-off");swapText(accessTitle,"Enter early access code");$("gate-body").hidden=true;$("gate-actions").hidden=true;accessForm.hidden=false;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=false;$("access-admin-form").hidden=true;if(showGate){accessInput.value="";syncFromValue()}if(gateCanFocus())setTimeout(()=>{if(!accessGate.hidden)accessInput.focus()},50)}
+function lockEarlyAccess(showGate){if(accountDisabledGate||browserDisabledGate)return;try{localStorage.removeItem(ACCESS_STORAGE_KEY);localStorage.removeItem(ACCESS_TOKEN_KEY)}catch(e){}document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.remove("disabled-mode");swapText(accessTitle,"Enter early access code");$("gate-body").hidden=true;$("gate-actions").hidden=true;accessForm.hidden=false;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=false;$("access-admin-form").hidden=true;if(showGate){accessInput.value="";syncFromValue()}if(gateCanFocus())setTimeout(()=>{if(!accessGate.hidden)accessInput.focus()},50)}
 function showAIDisabled(){aiDisabled=true;refreshSendState();try{localStorage.removeItem(ACCESS_STORAGE_KEY);localStorage.removeItem(ACCESS_TOKEN_KEY)}catch(e){}document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.add("disabled-mode");swapText(accessTitle,"WHWai is currently disabled");$("gate-actions").hidden=true;accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=false;setGateBody("Please check back later.")}
 function hstText(ms){try{return new Date(Number(ms)).toLocaleString("en-US",{timeZone:"Pacific/Honolulu",weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+" HST"}catch(e){return ""}}
 function renderGateReason(message,info){
@@ -1316,14 +1316,14 @@ function showWhatsNewIfNeeded(force){
  return true;
 }
 let selfDisabledInfo=null;
-function leaveDisabledGate(){accountDisabledGate=false;browserDisabledGate=false;accountReady=true;setTimeout(()=>{flushAccountResume();revealAppData()},0);accessCard.classList.remove("disabled-mode","account-off");document.body.classList.remove("access-locked");$("app-frame").removeAttribute("aria-hidden");refreshSendState()}
+function leaveDisabledGate(){accountDisabledGate=false;browserDisabledGate=false;accountReady=true;setTimeout(()=>{flushAccountResume();revealAppData()},0);accessCard.classList.remove("disabled-mode");document.body.classList.remove("access-locked");$("app-frame").removeAttribute("aria-hidden");refreshSendState()}
 function showAccountDisabled(message,info){
  if(selfDisabledInfo)return;
  if(accountDisabledGate)return;
  accountDisabledGate=true;refreshSendState();
  if(accountSyncTimer!==null){clearTimeout(accountSyncTimer);accountSyncTimer=null}
  accountReady=false;hideAriesIntro&&hideAriesIntro(false);
- document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.add("disabled-mode","account-off");swapText(accessTitle,"Your account has been disabled");accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=!(info&&info.isAdmin);$("access-admin-form").hidden=true;
+ document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.add("disabled-mode");swapText(accessTitle,"Your account has been disabled");accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=!(info&&info.isAdmin);$("access-admin-form").hidden=true;
  const wn=$("wn");if(wn)wn.hidden=true;
  renderGateReason(message,info);
  
@@ -1348,7 +1348,7 @@ function showBrowserDisabled(info){
  browserDisabledGate=true;refreshSendState();
  if(accountSyncTimer!==null){clearTimeout(accountSyncTimer);accountSyncTimer=null}
  accountReady=false;
- document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.add("disabled-mode");accessCard.classList.remove("account-off");swapText(accessTitle,"This browser has been disabled");accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=true;$("access-admin-form").hidden=true;
+ document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.add("disabled-mode");swapText(accessTitle,"This browser has been disabled");accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=true;$("access-admin-form").hidden=true;
  const wn=$("wn");if(wn)wn.hidden=true;
  const i=info||{};
  renderGateReason(i.message||"",{reasonTitle:i.reasonTitle,reason:i.reason});
@@ -4114,7 +4114,7 @@ function showWarnings(list){
  if(!warnShowing){
   warnShowing=true;
   document.body.classList.add("access-locked");showEl(accessGate);$("app-frame").setAttribute("aria-hidden","true");
-  accessCard.classList.add("disabled-mode","account-off");swapText(accessTitle,"Account warning");
+  accessCard.classList.add("disabled-mode");swapText(accessTitle,"Account warning");
   accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";
   $("access-admin-open").hidden=true;const wn=$("wn");if(wn)wn.hidden=true;
   resetScroll();
@@ -4149,7 +4149,7 @@ async function continueWarning(){
 }
 function finishWarnings(){
  warnShowing=false;
- accessCard.classList.remove("disabled-mode","account-off");swapText(accessTitle,"Enter early access code");
+ accessCard.classList.remove("disabled-mode");swapText(accessTitle,"Enter early access code");
  accessForm.hidden=false;
  $("gate-body").hidden=true;$("gate-body").innerHTML="";$("gate-actions").hidden=true;$("gate-status").hidden=true;
  $("gate-download").hidden=true;$("gate-signout").disabled=false;$("gate-signout").textContent="Sign out";
