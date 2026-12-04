@@ -4194,13 +4194,19 @@ async function openAccountHistory(targetId){
  mbody.innerHTML='<div class="data-toolbar"><button type="button" class="pbtn" id="hist-back">Back to accounts</button></div><div id="hist-body"><p class="sm">Loading…</p></div>';
  $("hist-back").onclick=()=>renderAdminPanel("accounts");
  $("hist-body").onclick=async e=>{
-  const b=e.target.closest(".hist-del");if(!b)return;
-  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirm delete";return}
-  b.disabled=true;
-  const isWarning=b.dataset.kind==="warning";
-  const r=await post(isWarning?{action:"admin_delete_warning",warningId:b.dataset.id}:{action:"admin_delete_flag",flagId:b.dataset.id});
-  if(!r||!r.ok){toast((r&&r.message)||"Couldn't delete that record.");b.disabled=false;b.dataset.armed="0";b.textContent="Delete";return}
-  const row=b.closest(".hist-item");row.classList.add("hist-leaving");setTimeout(()=>row.remove(),200);
+  const b=e.target.closest(".hist-del");if(!b||b.disabled)return;
+  const label=b.textContent,row=b.closest(".hist-item"),isWarning=b.dataset.kind==="warning";
+  b.disabled=true;b.classList.add("is-busy");b.textContent="Deleting…";
+  if(row)row.classList.add("is-resolving");
+  const pending=post(isWarning?{action:"admin_delete_warning",warningId:b.dataset.id}:{action:"admin_delete_flag",flagId:b.dataset.id}).then(r=>(r&&r.ok)?{ok:true}:{ok:false,msg:r&&r.message},()=>({ok:false}));
+  if(row)await setFlagCollapsed(row,true);
+  const res=await pending;
+  if(!res.ok){
+   b.disabled=false;b.classList.remove("is-busy");b.textContent=label;
+   if(row){row.classList.remove("is-resolving");await setFlagCollapsed(row,false)}
+   toast(res.msg||"Couldn't delete that record.",{retry:()=>b.click()});return;
+  }
+  if(row)row.remove();
   adminFlagsData=null;adminFetch(true).catch(()=>{});
   toast("Removed from account history.");
  };
