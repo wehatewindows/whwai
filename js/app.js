@@ -4025,29 +4025,31 @@ const DISABLE_PRESETS=[
 ];
 const DISABLE_DATA_RADIOS={label:"Chats",items:[{value:"keep",label:"Keep",hint:"Stay on the account. No download.",checked:true},{value:"download",label:"Download only",hint:"Chats can be downloaded and stay on the account."},{value:"download_delete",label:"Download, then delete",hint:"Deleted after the download."},{value:"delete",label:"Delete now",hint:"Deleted immediately. Can’t be undone."}]};
 function reasonRadioHtml(v,label,sel){return '<label class="radio-row reason-option"><input type="radio" name="dis-preset" value="'+escapeAttr(v)+'"'+(sel===v?" checked":"")+'><span>'+esc(label)+'</span></label>'}
-function disableFormHtml(cur){
+function disableFormHtml(cur,warn){
  let sel="custom";const c=cur||{};
  DISABLE_PRESETS.forEach((p,i)=>p.subs.forEach((s,j)=>{if(c.title===p.title&&c.sub===s.sub&&c.text===s.text)sel=i+"-"+j}));
  const groups=DISABLE_PRESETS.map((p,i)=>'<div class="reason-group"><p class="reason-group-title">'+esc(p.title)+'</p>'+p.subs.map((s,j)=>reasonRadioHtml(i+"-"+j,s.sub,sel)).join("")+"</div>").join("");
  const custom=sel==="custom"?String(c.text||""):"";
  const re=c.reenableAt?new Date(Number(c.reenableAt)+36e5*10).toISOString().slice(0,16):"";
- return '<div class="disable-form"><button type="button" class="reason-row-btn" id="dis-reason-open" aria-haspopup="true"><span class="reason-row-label">Reason</span><span class="reason-row-value" id="dis-reason-now"></span>'+ic('chevron-right',16)+'</button><div class="reason-view" id="dis-reason-view" hidden><fieldset class="reason-set" id="dis-reasons">'+groups+'<div class="reason-group">'+reasonRadioHtml("custom","Custom reason",sel)+'</div></fieldset><div class="data-toolbar"><button type="button" class="pbtn" id="dis-reason-back">Back to disable form</button></div></div><p class="sm dis-preview" id="dis-preview"></p><textarea id="dis-custom" class="reason-input" rows="3" maxlength="200" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" hidden>'+esc(custom)+'</textarea><div class="reenable-card"><label class="switch-row reenable-row"><span class="card-ico tone-caution-ico" aria-hidden="true">'+ic('clock',18,1.8)+'</span><span><strong>Re-enable on a date</strong><small>Pick a time in HST. Leave it off to keep the account disabled until you enable it.</small></span><input type="checkbox" id="dis-reenable-on"'+(re?" checked":"")+'><span class="switch-ui"></span></label><div class="reenable-when" id="dis-reenable-wrap"'+(re?"":" hidden")+'><label class="sm reason-label" for="dis-reenable-m">Re-enable at (HST)</label><input type="hidden" id="dis-reenable" value="'+escapeAttr(re)+'"><div id="dis-picker"></div></div></div></div>';
+ return '<div class="disable-form"><button type="button" class="reason-row-btn" id="dis-reason-open" aria-haspopup="true"><span class="reason-row-label">Reason</span><span class="reason-row-value" id="dis-reason-now"></span>'+ic('chevron-right',16)+'</button><div class="reason-view" id="dis-reason-view" hidden><fieldset class="reason-set" id="dis-reasons">'+groups+'<div class="reason-group">'+reasonRadioHtml("custom","Custom reason",sel)+'</div></fieldset><div class="data-toolbar"><button type="button" class="pbtn" id="dis-reason-back">Back to disable form</button></div></div><p class="sm dis-preview" id="dis-preview"></p><textarea id="dis-custom" class="reason-input" rows="3" maxlength="'+(warn?300:200)+'" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" hidden>'+esc(custom)+'</textarea>'+(warn?'':'<div class="reenable-card"><label class="switch-row reenable-row"><span class="card-ico tone-caution-ico" aria-hidden="true">'+ic('clock',18,1.8)+'</span><span><strong>Re-enable on a date</strong><small>Pick a time in HST. Leave it off to keep the account disabled until you enable it.</small></span><input type="checkbox" id="dis-reenable-on"'+(re?" checked":"")+'><span class="switch-ui"></span></label><div class="reenable-when" id="dis-reenable-wrap"'+(re?"":" hidden")+'><label class="sm reason-label" for="dis-reenable-m">Re-enable at (HST)</label><input type="hidden" id="dis-reenable" value="'+escapeAttr(re)+'"><div id="dis-picker"></div></div></div>')+'</div>';
 }
-function wireDisableForm(){
+function wireDisableForm(warn){
  mbody.classList.remove("reason-picking");
  const prev=$("dis-preview"),custom=$("dis-custom");
  const radios=[...document.querySelectorAll('input[name="dis-preset"]')];
  const form=document.querySelector(".disable-form"),view=$("dis-reason-view"),openBtn=$("dis-reason-open"),backBtn=$("dis-reason-back"),now=$("dis-reason-now");
  let titleBefore="";
- const update=()=>{const r=document.querySelector('input[name="dis-preset"]:checked');const v=r?r.value:"custom";const isCustom=v==="custom";custom.hidden=!isCustom;if(isCustom){now.textContent="Custom reason";prev.textContent=""}else{const [i,j]=v.split("-").map(Number);now.textContent=DISABLE_PRESETS[i].title+" · "+DISABLE_PRESETS[i].subs[j].sub;prev.textContent="The user sees: "+subjectText(DISABLE_PRESETS[i].subs[j].text)}};
+ const update=()=>{const r=document.querySelector('input[name="dis-preset"]:checked');const v=r?r.value:"custom";const isCustom=v==="custom";custom.hidden=!isCustom;if(isCustom){now.textContent="Custom reason";prev.textContent=""}else{const [i,j]=v.split("-").map(Number);now.textContent=DISABLE_PRESETS[i].title+" · "+DISABLE_PRESETS[i].subs[j].sub;prev.textContent="The user sees: "+(warn&&WARNING_TEXTS[v]||subjectText(DISABLE_PRESETS[i].subs[j].text))}};
  const showPicker=()=>{const t=$("modal-title");titleBefore=t?t.textContent:"";if(t)t.textContent="Choose a reason";form.classList.add("picking");view.hidden=false;mbody.classList.add("reason-picking");openBtn.setAttribute("aria-expanded","true");animateMenuContent();for(let el=view;el;el=el.parentElement){if(el.scrollTop)el.scrollTop=0}const c=document.querySelector('input[name="dis-preset"]:checked');setTimeout(()=>{try{(c||backBtn).focus({preventScroll:true})}catch(e){}for(let el=view;el;el=el.parentElement){if(el.scrollTop)el.scrollTop=0}},0)};
  const hidePicker=()=>{if(view.hidden)return;view.hidden=true;form.classList.remove("picking");mbody.classList.remove("reason-picking");openBtn.setAttribute("aria-expanded","false");animateMenuContent();const t=$("modal-title");if(t&&titleBefore)t.textContent=titleBefore;try{openBtn.focus()}catch(e){}};
  openBtn.onclick=showPicker;backBtn.onclick=hidePicker;
  view.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();e.preventDefault();hidePicker()}});
  radios.forEach(r=>{r.onchange=()=>{update();hidePicker()}});update();
- const on=$("dis-reenable-on"),wrap=$("dis-reenable-wrap"),when=$("dis-reenable");
- on.onchange=()=>{wrap.hidden=!on.checked;if(!on.checked)when.value="";const host=$("dis-picker");if(host&&host._refresh)host._refresh()};
- const pickerHost=$("dis-picker");if(pickerHost)mountHstPicker(when,pickerHost);
+ if(!warn){
+  const on=$("dis-reenable-on"),wrap=$("dis-reenable-wrap"),when=$("dis-reenable");
+  on.onchange=()=>{wrap.hidden=!on.checked;if(!on.checked)when.value="";const host=$("dis-picker");if(host&&host._refresh)host._refresh()};
+  const pickerHost=$("dis-picker");if(pickerHost)mountHstPicker(when,pickerHost);
+ }
 }
 function attachCharCounters(){
  document.querySelectorAll("textarea[maxlength]").forEach(t=>{
@@ -4150,20 +4152,22 @@ function finishWarnings(){
 }
 
 /* Admin: warn an account. Reasons are the same presets as account disables, plus a custom reason. */
+/* The reason the admin picked in the warning form: a preset (its warning wording) or the custom text. */
+function warnReasonOf_(){
+ const r=document.querySelector('input[name="dis-preset"]:checked');const v=r?r.value:"custom";
+ if(v==="custom")return {reasonTitle:"",reasonSub:"",reasonText:($("dis-custom")||{value:""}).value.trim()};
+ const [i,j]=v.split("-").map(Number),p=DISABLE_PRESETS[i],s=p.subs[j];
+ return {reasonTitle:p.title,reasonSub:s.sub,reasonText:WARNING_TEXTS[v]||s.text};
+}
+/* Admin: warn an account. Same reason picker as disabling an account; the preview shows the warning the user will see. */
 async function runWarnAccount(targetId){
- const map={},items=[];
- DISABLE_PRESETS.forEach((p,i)=>p.subs.forEach((s,j)=>{const v=i+"-"+j;map[v]={title:p.title,sub:s.sub,text:WARNING_TEXTS[v]||s.text};items.push({value:v,label:p.title+": "+s.sub})}));
- items.push({value:"custom",label:"Custom reason"});
- items[0].checked=true;
- const accepted=await appConfirm({title:"Warn this account?",message:"The user sees this warning the next time they open WHWai and must agree to the Terms of Use before continuing. It stays in their account history until you delete it there.",confirmLabel:"Send warning",danger:true,icon:"triangle-alert",input:{label:"Custom reason (used only when Custom reason is selected)"},radios:{label:"Reason",items:items}});
+ const accepted=await appConfirm({title:"Warn this account?",message:"The user sees this warning the next time they open WHWai and must agree to the Terms of Use before continuing. It stays in their account history until you delete it there.",confirmLabel:"Send warning",danger:true,icon:"triangle-alert",extraHtml:disableFormHtml(null,true),onRender:()=>wireDisableForm(true),validate:()=>warnReasonOf_().reasonText?"":"Write a custom reason first."});
  if(!accepted){if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");return}
- const picked=document.querySelector('input[name="app-confirm-radio"]:checked');
- const v=picked?picked.value:"custom";
- const input=$("app-confirm-input");
- const payload=v==="custom"||!map[v]?{reasonTitle:"",reasonSub:"",reasonText:input?input.value.trim():""}:{reasonTitle:map[v].title,reasonSub:map[v].sub,reasonText:map[v].text};
+ if(modal.hidden||currentSettingsView!=="app-confirm")return;
+ const payload=warnReasonOf_();
+ backToAdminAccounts();
  const r=await post(Object.assign({action:"admin_warn_account",accountId:targetId},payload));
  toast(r&&r.ok?"Warning sent.":((r&&r.message)||"Couldn't send the warning."));
- if(!modal.hidden&&!closingModal)renderAdminPanel("accounts");
 }
 
 /* Admin: account history (flags, warnings and audit events). Deleting asks for a second click. */
@@ -4248,7 +4252,7 @@ async function appConfirm(options){
    currentSettingsView="app-confirm";if(!deskDialog)$("modal-title").textContent=title;mbody.innerHTML=panel;animateMenuContent();
   }
   if(typeof options.onRender==="function")options.onRender();
-  $("app-confirm-cancel").onclick=()=>settle(false);$("app-confirm-accept").onclick=()=>{lastConfirmCheckbox=!!($("app-confirm-skip")&&$("app-confirm-skip").checked);settle(true)};try{$("app-confirm-cancel").focus({preventScroll:true})}catch(e){}
+  $("app-confirm-cancel").onclick=()=>settle(false);$("app-confirm-accept").onclick=()=>{if(options.validate){const problem=options.validate();if(problem){toast(problem);return}}lastConfirmCheckbox=!!($("app-confirm-skip")&&$("app-confirm-skip").checked);settle(true)};try{$("app-confirm-cancel").focus({preventScroll:true})}catch(e){}
  });
 }
 let pendingAppConfirmation=null,confirmOverlayGeneration=0;
