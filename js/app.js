@@ -3867,7 +3867,7 @@ function paintAccountList(){
  const q=String(adminQuery||"").trim().toLowerCase(),all=adminData.accounts||[];
  const byFilter=all.filter(accountMatchesFilter),list=q?byFilter.filter(a=>String(a.username).toLowerCase().indexOf(q)!==-1):byFilter;
  if(!list.length){target.innerHTML='<p class="sm">No accounts match these filters.</p>';return}
- target.innerHTML=list.map(a=>`<article class="admin-account"><div class="admin-account-head"><span class="admin-account-id"><span class="admin-avatar" style="background:${escapeAttr(a.profileColor||"#3f6ce0")}" aria-hidden="true">${esc(String(a.username||"?").charAt(0).toUpperCase())}</span><strong>${esc(a.username)}</strong></span><div class="account-head-end"><span class="account-role">${esc(a.role)} · ${esc(a.status)}</span>${acctMoreHtml(a)}</div></div><dl class="acct-facts"><div><dt>Created</dt><dd>${adminDayText(a.createdAt)}</dd></div><div><dt>Last sign-in</dt><dd>${adminDayText(a.lastLoginAt)}</dd></div><div><dt>Chats</dt><dd>${Number(a.chatCount)||0}</dd></div></dl>${a.status==="disabled"?adminReasonHtml(a.disabledInfo||{text:a.disabledReason||""}):""}${a.status==="disabled"&&a.dataMode&&a.dataMode!=="keep"?`<div class="admin-account-meta">Chats: ${esc({download:"user can download the chats",download_delete:"user can download, then the chats are deleted",delete:"deleted"}[a.dataMode]||a.dataMode)}</div>`:""}${browserLineHtml(a)}${flagsLineHtml(a)}</article>`).join("")+(adminData.truncated?'<p class="sm">Showing the first 500. Narrow your search.</p>':"");
+ target.innerHTML=list.map(a=>`<article class="admin-account"><div class="admin-account-head"><span class="admin-account-id"><span class="admin-avatar" style="background:${escapeAttr(a.profileColor||"#3f6ce0")}" aria-hidden="true">${esc(String(a.username||"?").charAt(0).toUpperCase())}</span><strong>${esc(a.username)}</strong></span><div class="account-head-end"><span class="account-role">${esc(a.role)} · ${esc(accountStatusText(a))}</span>${acctMoreHtml(a)}</div></div><dl class="acct-facts"><div><dt>Created</dt><dd>${adminDayText(a.createdAt)}</dd></div><div><dt>Last sign-in</dt><dd>${adminDayText(a.lastLoginAt)}</dd></div><div><dt>Chats</dt><dd>${Number(a.chatCount)||0}</dd></div></dl>${a.status==="disabled"?adminReasonHtml(a.disabledInfo||{text:a.disabledReason||""}):""}${a.status==="disabled"&&a.dataMode&&a.dataMode!=="keep"?`<div class="admin-account-meta">Chats: ${esc({download:"user can download the chats",download_delete:"user can download, then the chats are deleted",delete:"deleted"}[a.dataMode]||a.dataMode)}</div>`:""}${browserLineHtml(a)}${flagsLineHtml(a)}</article>`).join("")+(adminData.truncated?'<p class="sm">Showing the first 500. Narrow your search.</p>':"");
  [...target.querySelectorAll("article.admin-account")].forEach((el,i)=>{if(list[i]&&accountsWorking.has(list[i].id)){el.classList.add("is-working");const end=el.querySelector(".account-head-end");if(end)end.insertAdjacentHTML("afterbegin",'<span class="sync-spinner row-spin" aria-label="Applying" role="status"></span>')}});
  target.querySelectorAll("[data-account-action]").forEach(button=>button.onclick=()=>runAdminAccountAction(button.dataset.accountAction,button.dataset.targetId));
  target.querySelectorAll("[data-flag-clear]").forEach(b=>b.onclick=()=>resolveFlag(b));
@@ -3947,10 +3947,13 @@ function paintAdminUsageUsers(box){
  adminUsersLoading.then(fill,()=>{const msg=box.querySelector("#usage-users-msg");if(msg)msg.textContent="Couldn't load usage. Try again."});
 }
 let adminAuditFilters=new Set(),adminAccountFilters=new Set(),adminFilterOpen=null,filterSettled=false,filterClosing=false;
-const ACCOUNT_FILTERS=[["admin","Admins"],["user","Users"],["active","Active"],["disabled","Disabled"],["flagged","Flagged"]];
+const ACCOUNT_FILTERS=[["admin","Admins"],["user","Users"],["active","Active"],["warning","Warning"],["disabled","Disabled"],["flagged","Flagged"]];
+/* Shown as the account status: disabled wins, then warning while a warning is still unaccepted. */
+function accountStatusText(a){return a.status==="disabled"?"disabled":(a.pendingWarnings>0?"warning":a.status)}
 function accountMatchesFilter(a){
  if(!adminAccountFilters.size)return true;
  if(adminAccountFilters.has("flagged")&&((adminFlagsData&&adminFlagsData.flags)||[]).some(f=>f.accountId===a.id))return true;
+ if(adminAccountFilters.has("warning")&&accountStatusText(a)==="warning")return true;
  return adminAccountFilters.has(a.role==="admin"?"admin":"user")||adminAccountFilters.has(a.status==="disabled"?"disabled":"active");
 }
 function filterDropdown(group,options,selected){
@@ -4169,45 +4172,44 @@ async function runWarnAccount(targetId){
  const payload=warnReasonOf_();
  backToAdminAccounts();
  const r=await post(Object.assign({action:"admin_warn_account",accountId:targetId},payload));
+ if(r&&r.ok){await adminFetch(true).catch(()=>{});if(!modal.hidden&&!closingModal)renderAdminPanel("accounts")}
  toast(r&&r.ok?"Warning sent.":((r&&r.message)||"Couldn't send the warning."));
 }
 
-/* Admin: account history (flags, warnings and audit events). Deleting asks for a second click. */
-function closeAccountHistory(){const ov=$("history-overlay");if(ov&&!ov.hidden)hideEl(ov,180)}
-function historyRow(kind,id,when,title,body,extra){
- return '<div class="hist-row"><div class="hist-top"><span class="hist-when">'+esc(when)+'</span>'+(extra||'')+(kind?'<button type="button" class="pbtn hist-del" data-kind="'+kind+'" data-id="'+escapeAttr(id)+'">Delete</button>':'')+'</div><p class="hist-title">'+esc(title)+'</p>'+(body?'<p class="hist-body">'+esc(body)+'</p>':'')+'</div>';
+/* Admin: account history, shown as a settings sub-view like Create account and the audit log. Deleting asks for a second click. */
+function historyRow(kind,id,when,title,body,tag){
+ return '<article class="admin-audit-item hist-item"><div class="hist-top"><span class="hist-when">'+esc(when)+'</span>'+(tag||'')+(kind?'<button type="button" class="pbtn hist-del" data-kind="'+kind+'" data-id="'+escapeAttr(id)+'">Delete</button>':'')+'</div><strong>'+esc(title)+'</strong>'+(body?'<p class="hist-body">'+esc(body)+'</p>':'')+'</article>';
 }
 function renderAccountHistory(r){
- const body=$("history-body");
- const when=t=>t?new Date(t).toLocaleString():"";
- const warnings=(r.warnings||[]).map(w=>historyRow("warning",w.id,when(w.createdAt),w.title||"Custom reason",w.text,'<span class="hist-tag">'+(w.status==="acknowledged"?"Agreed":"Pending")+'</span>')).join("");
- const flags=(r.flags||[]).map(f=>historyRow("flag",f.id,when(f.createdAt),f.type||"Flag",f.summary,'<span class="hist-tag">'+esc(f.status==="open"?"Open":"Cleared")+'</span>')).join("");
- const events=(r.events||[]).map(e=>historyRow("",e.id,when(e.createdAt),(lbl=>lbl.charAt(0).toUpperCase()+lbl.slice(1))(e.action.replace(/_/g," ")),e.detail,'<span class="hist-tag">'+esc(e.actor)+'</span>')).join("");
- const section=(t,html)=>'<h3 class="hist-h">'+t+'</h3>'+(html||'<p class="hist-empty">Nothing here.</p>');
+ const when=t=>t?fmtHstWhen(t):"";
+ const warnings=(r.warnings||[]).map(w=>historyRow("warning",w.id,when(w.createdAt),w.title||"Custom reason",w.text,'<span class="account-role">'+(w.status==="acknowledged"?"Agreed":"Pending")+'</span>'));
+ const flags=(r.flags||[]).map(f=>historyRow("flag",f.id,when(f.createdAt),FLAG_TYPE_LABELS[f.type]||f.type||"Flag",f.summary,'<span class="account-role">'+(f.status==="open"?"Open":"Cleared")+'</span>'));
+ const events=(r.events||[]).map(e=>historyRow("",e.id,when(e.createdAt),(lbl=>lbl.charAt(0).toUpperCase()+lbl.slice(1))(String(e.action||"").replace(/_/g," ")),e.detail,'<span class="account-role">'+esc(e.actor)+'</span>'));
+ const section=(t,items)=>'<h4 class="hist-h">'+t+'</h4>'+(items.length?items.join(""):'<p class="sm">Nothing here.</p>');
+ const body=$("hist-body");if(!body)return;
  body.innerHTML=section("Warnings",warnings)+section("Flags",flags)+section("Activity",events);
 }
 async function openAccountHistory(targetId){
- const ov=$("history-overlay");if(ov._lt){clearTimeout(ov._lt);ov._lt=null}ov.classList.remove("leaving");showEl(ov);
- $("history-title").textContent="Account history";
- $("history-body").innerHTML='<p class="hist-empty">Loading…</p>';
- $("history-close").onclick=closeAccountHistory;
+ currentSettingsView="admin-history";
+ mbody.innerHTML='<div class="data-toolbar"><button type="button" class="pbtn" id="hist-back">Back to accounts</button></div><div id="hist-body"><p class="sm">Loading…</p></div>';
+ $("hist-back").onclick=()=>renderAdminPanel("accounts");
+ $("hist-body").onclick=async e=>{
+  const b=e.target.closest(".hist-del");if(!b)return;
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirm delete";return}
+  b.disabled=true;
+  const isWarning=b.dataset.kind==="warning";
+  const r=await post(isWarning?{action:"admin_delete_warning",warningId:b.dataset.id}:{action:"admin_delete_flag",flagId:b.dataset.id});
+  if(!r||!r.ok){toast((r&&r.message)||"Couldn't delete that record.");b.disabled=false;b.dataset.armed="0";b.textContent="Delete";return}
+  const row=b.closest(".hist-item");row.classList.add("hist-leaving");setTimeout(()=>row.remove(),200);
+  adminFlagsData=null;adminFetch(true).catch(()=>{});
+  toast("Removed from account history.");
+ };
  const r=await post({action:"admin_account_history",accountId:targetId});
- if(!r||!r.ok){$("history-body").innerHTML='<p class="hist-empty">'+esc((r&&r.message)||"Couldn't load this account's history.")+'</p>';return}
- $("history-title").textContent="History for "+r.username;
+ if(currentSettingsView!=="admin-history"||!$("hist-body"))return;
+ if(!r||!r.ok){$("hist-body").innerHTML='<p class="sm">'+esc((r&&r.message)||"Couldn't load this account's history.")+'</p>';return}
+ $("modal-title").textContent="History for "+r.username;
  renderAccountHistory(r);
 }
-$("history-overlay").addEventListener("click",e=>{if(e.target===$("history-overlay"))closeAccountHistory()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("history-overlay").hidden)closeAccountHistory()});
-$("history-body").addEventListener("click",async e=>{
- const b=e.target.closest(".hist-del");if(!b)return;
- if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirm delete";return}
- b.disabled=true;
- const isWarning=b.dataset.kind==="warning";
- const r=await post(isWarning?{action:"admin_delete_warning",warningId:b.dataset.id}:{action:"admin_delete_flag",flagId:b.dataset.id});
- if(!r||!r.ok){toast((r&&r.message)||"Couldn't delete that record.");b.disabled=false;b.dataset.armed="0";b.textContent="Delete";return}
- const row=b.closest(".hist-row");row.classList.add("hist-leaving");setTimeout(()=>row.remove(),200);
- toast("Removed from account history.");
-});
 async function runAdminAccountAction(action,targetId){
  if(action==="warn")return runWarnAccount(targetId);
  if(action==="history")return openAccountHistory(targetId);
