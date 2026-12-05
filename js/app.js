@@ -2536,7 +2536,9 @@ async function orbPop(){
   probe.style.cssText="position:fixed;left:0;bottom:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)";
   document.body.appendChild(probe);
   const inset=parseFloat(getComputedStyle(probe).paddingBottom)||0;probe.remove();
-  const dy=(innerHeight-inset-R-8)-cy;
+  // bottom of what is actually visible (above the browser toolbar on phones, when the visual viewport is smaller)
+  const vv=window.visualViewport;const visBottom=vv?Math.min(innerHeight,vv.offsetTop+vv.height):innerHeight;
+  const dy=(visBottom-inset-R-8)-cy;
   const T=s=>"translate(0px,"+dy+"px) scale("+s+")";
   orb.style.visibility="visible";orb.style.transition="none";
   orb.style.transform=T(.08);
@@ -2545,14 +2547,11 @@ async function orbPop(){
    await a.finished;orb.style.transform=T(s);a.cancel();
    await sleep(60);
   }
-  // 3. full size: floats back up like a balloon, with a slight sway
-  const a=orb.animate([
-   {transform:"translate(0px,"+dy+"px) scale(1)"},
-   {transform:"translate(-6px,"+(dy*.55)+"px) scale(1)",offset:.3},
-   {transform:"translate(5px,"+(dy*.22)+"px) scale(1.02)",offset:.62},
-   {transform:"translate(-2px,"+(dy*.05)+"px) scale(1)",offset:.86},
-   {transform:"translate(0px,0px) scale(1)"}
-  ],{duration:2000,easing:"ease-in-out",fill:"forwards"});
+  // 3. full size: floats back up like a balloon, swaying side to side as it rises
+  const smooth=t=>t*t*(3-2*t);const N=32,kf=[];
+  for(let k=0;k<=N;k++){const t=k/N;const x=Math.sin(t*Math.PI*4)*7*(1-t*.6);const y=dy*(1-smooth(t));
+   kf.push({transform:"translate("+x.toFixed(2)+"px,"+y.toFixed(2)+"px) scale(1)",offset:t});}
+  const a=orb.animate(kf,{duration:2800,easing:"linear",fill:"forwards"});
   await a.finished;a.cancel();
  }
  orb.style.transform="";orb.style.transition="";orb.style.animation="";orb.style.visibility="";
