@@ -2484,13 +2484,73 @@ document.addEventListener("pointerup",stimChargeEnd);
 document.addEventListener("pointercancel",stimChargeEnd);
 ta.addEventListener("input",()=>{if(!stimOn)return;const now=Date.now();if(now-stimLastKey<35)return;stimLastKey=now;stimTone(stimNote()*2,.05,"triangle",.03);const r=ta.getBoundingClientRect();const d=document.createElement("div");d.className="stim-spark";d.style.left=(r.left+20+Math.random()*(Math.max(20,r.width-40)))+"px";d.style.top=(r.top+r.height/2)+"px";d.style.background="hsl("+Math.floor(Math.random()*360)+" 95% 65%)";document.body.appendChild(d);d.addEventListener("animationend",()=>d.remove(),{once:true})});
 
-// Easter egg: when admins disable stimulation, five quick taps pop the orb like a balloon; it reinflates after a few seconds.
-function orbPop(){
+// Easter egg (admins disabled stimulation): five quick taps pop the orb like a balloon, then a pump off-screen
+// inflates it in steps from below, and it floats up into place once full.
+function orbBurst(cx,cy,R){
+ const layer=document.createElement("div");layer.className="orb-burst";document.body.appendChild(layer);
+ const tint=getComputedStyle(orb).getPropertyValue("--orb-a").trim()||"#78a4fa";
+ const ring=document.createElement("i");
+ ring.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+(R*2)+"px;height:"+(R*2)+"px;margin:"+(-R)+"px 0 0 "+(-R)+"px;border-radius:50%;border:2px solid rgba(255,255,255,.9);pointer-events:none";
+ layer.appendChild(ring);
+ ring.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(1.9)",opacity:0}],{duration:320,easing:"ease-out"});
+ const rnd=(a,b)=>a+Math.random()*(b-a);
+ for(let i=0;i<16;i++){
+  const w=rnd(6,R*0.62),h=w*rnd(.55,1.1);
+  const el=document.createElement("i");
+  const pts=[0,1,2,3,4].map(()=>rnd(0,100).toFixed(0)+"% "+rnd(0,100).toFixed(0)+"%").join(",");
+  el.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+w+"px;height:"+h+"px;margin:"+(-w/2)+"px 0 0 "+(-h/2)+"px;background:"+tint+";clip-path:polygon("+pts+");pointer-events:none";
+  layer.appendChild(el);
+  const ang=rnd(0,Math.PI*2),dist=R*rnd(1.4,3.4);
+  const dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist-R*rnd(.4,.9);
+  const rot=rnd(-600,600);
+  el.animate([
+   {transform:"translate(0,0) rotate(0deg)",opacity:1},
+   {transform:"translate("+dx+"px,"+dy+"px) rotate("+(rot*.5)+"deg)",opacity:1,offset:.42},
+   {transform:"translate("+(dx*1.08)+"px,"+(dy+R*rnd(2.2,3.2))+"px) rotate("+rot+"deg)",opacity:0}
+  ],{duration:rnd(800,1200),easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
+ }
+ setTimeout(()=>layer.remove(),1600);
+}
+async function orbPop(){
  if(orb._popping)return;orb._popping=true;
- orb.classList.add("popping");
- setTimeout(()=>{orb.classList.remove("popping");orb.classList.add("popped");
-  setTimeout(()=>{orb.classList.remove("popped");orb.classList.add("inflating");
-   setTimeout(()=>{orb.classList.remove("inflating");orb._popping=false},750)},3000)},260);
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ orb.style.animation="none";
+ const r=orb.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;
+ if(reduce){
+  await orb.animate([{opacity:1},{opacity:0}],{duration:250,fill:"forwards"}).finished;
+  orb.style.visibility="hidden";await sleep(2800);
+  orb.style.visibility="visible";await orb.animate([{opacity:0},{opacity:1}],{duration:400}).finished;
+ } else {
+  // 1. stretch, then burst
+  await orb.animate([{transform:"scale(1)"},{transform:"scale(1.14,.9)"}],{duration:90,easing:"ease-out",fill:"forwards"}).finished;
+  orb.style.visibility="hidden";orb.getAnimations().forEach(a=>a.cancel());
+  orbBurst(cx,cy,R);
+  await sleep(2600);
+  // 2. pump inflates it in steps from below the screen edge
+  const LOW=34;
+  orb.style.visibility="visible";orb.style.transition="none";
+  orb.style.transform="translateY("+LOW+"px) scale(.08)";
+  for(const s of [.16,.32,.5,.68,.84,.96]){
+   const a=orb.animate([
+    {transform:"translateY("+LOW+"px) scale("+(s*.9)+")"},
+    {transform:"translateY("+LOW+"px) scale("+(s*1.05)+")",offset:.5},
+    {transform:"translateY("+LOW+"px) scale("+s+")"}
+   ],{duration:110,easing:"ease-out",fill:"forwards"});
+   await a.finished;orb.style.transform="translateY("+LOW+"px) scale("+s+")";a.cancel();
+   await sleep(45);
+  }
+  // 3. released at full size, floats up into place
+  const a=orb.animate([
+   {transform:"translateY("+LOW+"px) scale(1)"},
+   {transform:"translateY(-7px) scale(1.02)",offset:.7},
+   {transform:"translateY(2px) scale(1)",offset:.88},
+   {transform:"translateY(0px) scale(1)"}
+  ],{duration:900,easing:"cubic-bezier(.3,.6,.4,1)",fill:"forwards"});
+  await a.finished;a.cancel();
+ }
+ orb.style.transform="";orb.style.transition="";orb.style.animation="";orb.style.visibility="";
+ orb._popping=false;
 }
 // Five quick taps: admins allow stimulation -> confirm prompt; admins disable it -> the orb pops.
 async function askStimulation(){const ok=await appConfirm({title:"Enable stimulation mode?",message:"",confirmLabel:"Enable",danger:false,standalone:true});if(ok)setStimulation(true)}
