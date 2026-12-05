@@ -2484,32 +2484,36 @@ document.addEventListener("pointerup",stimChargeEnd);
 document.addEventListener("pointercancel",stimChargeEnd);
 ta.addEventListener("input",()=>{if(!stimOn)return;const now=Date.now();if(now-stimLastKey<35)return;stimLastKey=now;stimTone(stimNote()*2,.05,"triangle",.03);const r=ta.getBoundingClientRect();const d=document.createElement("div");d.className="stim-spark";d.style.left=(r.left+20+Math.random()*(Math.max(20,r.width-40)))+"px";d.style.top=(r.top+r.height/2)+"px";d.style.background="hsl("+Math.floor(Math.random()*360)+" 95% 65%)";document.body.appendChild(d);d.addEventListener("animationend",()=>d.remove(),{once:true})});
 
-// Easter egg (admins disabled stimulation): five quick taps pop the orb like a balloon, then a pump off-screen
-// inflates it in steps from below, and it floats up into place once full.
+// Easter egg (admins disabled stimulation): five quick taps pop the orb like a balloon. Torn latex scraps fly out,
+// then a pump inflates it at the bottom of the screen and it floats back up to its place.
 function orbBurst(cx,cy,R){
  const layer=document.createElement("div");layer.className="orb-burst";document.body.appendChild(layer);
  const tint=getComputedStyle(orb).getPropertyValue("--orb-a").trim()||"#78a4fa";
- const ring=document.createElement("i");
- ring.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+(R*2)+"px;height:"+(R*2)+"px;margin:"+(-R)+"px 0 0 "+(-R)+"px;border-radius:50%;border:2px solid rgba(255,255,255,.9);pointer-events:none";
- layer.appendChild(ring);
- ring.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(1.9)",opacity:0}],{duration:320,easing:"ease-out"});
  const rnd=(a,b)=>a+Math.random()*(b-a);
- for(let i=0;i<16;i++){
-  const w=rnd(6,R*0.62),h=w*rnd(.55,1.1);
+ const ring=document.createElement("i");
+ ring.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+(R*2)+"px;height:"+(R*2)+"px;margin:"+(-R)+"px 0 0 "+(-R)+"px;border-radius:50%;border:3px solid rgba(255,255,255,.95);pointer-events:none";
+ layer.appendChild(ring);
+ ring.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(2)",opacity:0}],{duration:360,easing:"ease-out"});
+ for(let i=0;i<14;i++){
+  const big=i<4;
+  const w=big?rnd(R*.9,R*1.3):rnd(R*.4,R*.85),h=w*rnd(.6,1);
   const el=document.createElement("i");
-  const pts=[0,1,2,3,4].map(()=>rnd(0,100).toFixed(0)+"% "+rnd(0,100).toFixed(0)+"%").join(",");
-  el.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+w+"px;height:"+h+"px;margin:"+(-w/2)+"px 0 0 "+(-h/2)+"px;background:"+tint+";clip-path:polygon("+pts+");pointer-events:none";
+  // torn outline: points around a ragged circle
+  const n=8,pts=[];
+  for(let k=0;k<n;k++){const a=k*Math.PI*2/n+rnd(-.25,.25),rr=rnd(34,50);pts.push((50+rr*Math.cos(a)).toFixed(0)+"% "+(50+rr*Math.sin(a)).toFixed(0)+"%")}
+  el.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+w+"px;height:"+h+"px;margin:"+(-w/2)+"px 0 0 "+(-h/2)+"px;"+
+   "background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 42%),"+tint+";clip-path:polygon("+pts.join(",")+");pointer-events:none";
   layer.appendChild(el);
-  const ang=rnd(0,Math.PI*2),dist=R*rnd(1.4,3.4);
-  const dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist-R*rnd(.4,.9);
-  const rot=rnd(-600,600);
+  const ang=rnd(0,Math.PI*2),dist=R*rnd(2.4,4.6);
+  const dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist-R*rnd(.6,1.2);
+  const rot=rnd(-720,720);
   el.animate([
-   {transform:"translate(0,0) rotate(0deg)",opacity:1},
-   {transform:"translate("+dx+"px,"+dy+"px) rotate("+(rot*.5)+"deg)",opacity:1,offset:.42},
-   {transform:"translate("+(dx*1.08)+"px,"+(dy+R*rnd(2.2,3.2))+"px) rotate("+rot+"deg)",opacity:0}
-  ],{duration:rnd(800,1200),easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
+   {transform:"translate(0,0) rotate(0deg) scale(.6)",opacity:1},
+   {transform:"translate("+dx+"px,"+dy+"px) rotate("+(rot*.5)+"deg) scale(1)",opacity:1,offset:.4},
+   {transform:"translate("+(dx*1.1)+"px,"+(dy+R*rnd(3,4.5))+"px) rotate("+rot+"deg) scale(1)",opacity:0}
+  ],{duration:rnd(1000,1400),easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
  }
- setTimeout(()=>layer.remove(),1600);
+ setTimeout(()=>layer.remove(),2000);
 }
 async function orbPop(){
  if(orb._popping)return;orb._popping=true;
@@ -2527,34 +2531,36 @@ async function orbPop(){
   orb.style.visibility="hidden";orb.getAnimations().forEach(a=>a.cancel());
   orbBurst(cx,cy,R);
   await sleep(2600);
-  // 2. pump inflates it in steps from below the screen edge
-  const LOW=34;
+  // 2. bottom of the safe area: the pump sits below it; read the device inset from a probe
+  const probe=document.createElement("div");
+  probe.style.cssText="position:fixed;left:0;bottom:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)";
+  document.body.appendChild(probe);
+  const inset=parseFloat(getComputedStyle(probe).paddingBottom)||0;probe.remove();
+  const dy=(innerHeight-inset-R-8)-cy;
+  const T=s=>"translate(0px,"+dy+"px) scale("+s+")";
   orb.style.visibility="visible";orb.style.transition="none";
-  orb.style.transform="translateY("+LOW+"px) scale(.08)";
+  orb.style.transform=T(.08);
   for(const s of [.16,.32,.5,.68,.84,.96]){
-   const a=orb.animate([
-    {transform:"translateY("+LOW+"px) scale("+(s*.9)+")"},
-    {transform:"translateY("+LOW+"px) scale("+(s*1.05)+")",offset:.5},
-    {transform:"translateY("+LOW+"px) scale("+s+")"}
-   ],{duration:110,easing:"ease-out",fill:"forwards"});
-   await a.finished;orb.style.transform="translateY("+LOW+"px) scale("+s+")";a.cancel();
-   await sleep(45);
+   const a=orb.animate([{transform:T(s*.9)},{transform:T(s*1.05),offset:.5},{transform:T(s)}],{duration:150,easing:"ease-out",fill:"forwards"});
+   await a.finished;orb.style.transform=T(s);a.cancel();
+   await sleep(60);
   }
-  // 3. released at full size, floats up into place
+  // 3. full size: floats back up like a balloon, with a slight sway
   const a=orb.animate([
-   {transform:"translateY("+LOW+"px) scale(1)"},
-   {transform:"translateY(-7px) scale(1.02)",offset:.7},
-   {transform:"translateY(2px) scale(1)",offset:.88},
-   {transform:"translateY(0px) scale(1)"}
-  ],{duration:900,easing:"cubic-bezier(.3,.6,.4,1)",fill:"forwards"});
+   {transform:"translate(0px,"+dy+"px) scale(1)"},
+   {transform:"translate(-6px,"+(dy*.55)+"px) scale(1)",offset:.3},
+   {transform:"translate(5px,"+(dy*.22)+"px) scale(1.02)",offset:.62},
+   {transform:"translate(-2px,"+(dy*.05)+"px) scale(1)",offset:.86},
+   {transform:"translate(0px,0px) scale(1)"}
+  ],{duration:2000,easing:"ease-in-out",fill:"forwards"});
   await a.finished;a.cancel();
  }
  orb.style.transform="";orb.style.transition="";orb.style.animation="";orb.style.visibility="";
- orb._popping=false;
+ orb._popping=false;orb._cool=Date.now()+1500;
 }
 // Five quick taps: admins allow stimulation -> confirm prompt; admins disable it -> the orb pops.
 async function askStimulation(){const ok=await appConfirm({title:"Enable stimulation mode?",message:"",confirmLabel:"Enable",danger:false,standalone:true});if(ok)setStimulation(true)}
-orb.addEventListener("click",()=>{if(stimOn||orb._popping)return;const now=Date.now();stimTaps=stimTaps.filter(t=>now-t<3000);stimTaps.push(now);if(stimTaps.length>=5){stimTaps=[];if(siteStimDisabled)orbPop();else askStimulation()}});
+orb.addEventListener("click",()=>{if(stimOn||orb._popping||Date.now()<(orb._cool||0))return;const now=Date.now();stimTaps=stimTaps.filter(t=>now-t<3000);stimTaps.push(now);if(stimTaps.length>=5){stimTaps=[];if(siteStimDisabled)orbPop();else askStimulation()}});
 let smsg="",currentSettingsView="settings",closeModalTimer=null,closingModal=false,siteSignupMode="code",siteNoticeText="",siteStatusLoaded=false;
 const touch=c=>{c.mu=Date.now()};
 function clearAccountSession(){setTimeout(updateSchoolLock,0);if(accountSyncTimer!==null){clearTimeout(accountSyncTimer);accountSyncTimer=null}accountSession=null;applyModelList();accountSyncFailed=false;renderSyncStatus();refreshSendState();accountReady=true;accountInitialSyncPending=false;accountMergePendingToast=false;try{localStorage.removeItem(ACCOUNT_SESSION_STORAGE_KEY)}catch(e){}}
