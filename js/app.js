@@ -2487,33 +2487,44 @@ ta.addEventListener("input",()=>{if(!stimOn)return;const now=Date.now();if(now-s
 // Easter egg (admins disabled stimulation): five quick taps pop the orb like a balloon. Torn latex scraps fly out,
 // then a pump inflates it at the bottom of the screen and it floats back up to its place.
 function orbBurst(cx,cy,R){
- const layer=document.createElement("div");layer.className="orb-burst";document.body.appendChild(layer);
- const tint=getComputedStyle(orb).getPropertyValue("--orb-a").trim()||"#78a4fa";
+ // Torn latex pieces drawn on a canvas (no CSS clip-path), so they render the same on every browser.
+ const tint=(getComputedStyle(orb).getPropertyValue("--orb-a")||"").trim()||"#78a4fa";
  const rnd=(a,b)=>a+Math.random()*(b-a);
- const ring=document.createElement("i");
- ring.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+(R*2)+"px;height:"+(R*2)+"px;margin:"+(-R)+"px 0 0 "+(-R)+"px;border-radius:50%;border:3px solid rgba(255,255,255,.95);pointer-events:none";
- layer.appendChild(ring);
- ring.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(2)",opacity:0}],{duration:360,easing:"ease-out"});
- for(let i=0;i<14;i++){
-  const big=i<4;
-  const w=big?rnd(R*.9,R*1.3):rnd(R*.4,R*.85),h=w*rnd(.6,1);
-  const el=document.createElement("i");
-  // torn outline: points around a ragged circle
-  const n=8,pts=[];
-  for(let k=0;k<n;k++){const a=k*Math.PI*2/n+rnd(-.25,.25),rr=rnd(34,50);pts.push((50+rr*Math.cos(a)).toFixed(0)+"% "+(50+rr*Math.sin(a)).toFixed(0)+"%")}
-  el.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+w+"px;height:"+h+"px;margin:"+(-w/2)+"px 0 0 "+(-h/2)+"px;"+
-   "background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 42%),"+tint+";clip-path:polygon("+pts.join(",")+");pointer-events:none";
-  layer.appendChild(el);
-  const ang=rnd(0,Math.PI*2),dist=R*rnd(2.4,4.6);
-  const dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist-R*rnd(.6,1.2);
-  const rot=rnd(-720,720);
-  el.animate([
-   {transform:"translate(0,0) rotate(0deg) scale(.6)",opacity:1},
-   {transform:"translate("+dx+"px,"+dy+"px) rotate("+(rot*.5)+"deg) scale(1)",opacity:1,offset:.4},
-   {transform:"translate("+(dx*1.1)+"px,"+(dy+R*rnd(3,4.5))+"px) rotate("+rot+"deg) scale(1)",opacity:0}
-  ],{duration:rnd(1000,1400),easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ const W=innerWidth,H=innerHeight;
+ const c=document.createElement("canvas");
+ c.className="orb-burst";c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
+ c.style.cssText="position:fixed;left:0;top:0;width:"+W+"px;height:"+H+"px;pointer-events:none;z-index:9999";
+ document.body.appendChild(c);
+ const g=c.getContext("2d");g.scale(dpr,dpr);
+ const pieces=[];
+ for(let i=0;i<16;i++){
+  const sides=6+Math.floor(Math.random()*3),big=i<4,rr=R*(big?rnd(.9,1.25):rnd(.4,.8)),pts=[];
+  for(let k=0;k<sides;k++){const a=k/sides*Math.PI*2+rnd(-.3,.3),q=rr*rnd(.6,1.15);pts.push([Math.cos(a)*q,Math.sin(a)*q])}
+  const ang=rnd(0,Math.PI*2),sp=R*rnd(4,9);
+  pieces.push({pts,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-R*rnd(2,4),rot0:rnd(0,Math.PI*2),spin:rnd(-9,9)});
  }
- setTimeout(()=>layer.remove(),2000);
+ const G=R*16,LIFE=1.5,t0=performance.now();
+ let done=false;
+ const finish=()=>{if(!done){done=true;c.remove()}};
+ setTimeout(finish,LIFE*1000+400);
+ const frame=now=>{
+  const t=(now-t0)/1000;
+  g.clearRect(0,0,W,H);
+  if(t<.35){const k=t/.35;g.globalAlpha=1-k;g.strokeStyle="#ffffff";g.lineWidth=3;g.beginPath();g.arc(cx,cy,R*(.7+k*1.4),0,Math.PI*2);g.stroke()}
+  for(const p of pieces){
+   const x=cx+p.vx*t,y=cy+p.vy*t+.5*G*t*t,a=p.rot0+p.spin*t;
+   g.globalAlpha=t<LIFE*.6?1:Math.max(0,1-(t-LIFE*.6)/(LIFE*.4));
+   g.save();g.translate(x,y);g.rotate(a);
+   const gr=g.createLinearGradient(-R*.5,-R*.5,R*.5,R*.5);
+   gr.addColorStop(0,"rgba(255,255,255,.85)");gr.addColorStop(.35,tint);gr.addColorStop(1,tint);
+   g.fillStyle=gr;g.beginPath();p.pts.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();
+   g.restore();
+  }
+  g.globalAlpha=1;
+  if(t<LIFE)requestAnimationFrame(frame);else finish();
+ };
+ requestAnimationFrame(frame);
 }
 async function orbPop(){
  if(orb._popping)return;orb._popping=true;
@@ -2536,9 +2547,8 @@ async function orbPop(){
   probe.style.cssText="position:fixed;left:0;bottom:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)";
   document.body.appendChild(probe);
   const inset=parseFloat(getComputedStyle(probe).paddingBottom)||0;probe.remove();
-  // bottom of what is actually visible (above the browser toolbar on phones, when the visual viewport is smaller)
-  const vv=window.visualViewport;const visBottom=vv?Math.min(innerHeight,vv.offsetTop+vv.height):innerHeight;
-  const dy=(visBottom-inset-R-8)-cy;
+  // bottom of the visible app area: innerHeight on iOS excludes the browser toolbar
+  const dy=(innerHeight-inset-R-8)-cy;
   const T=s=>"translate(0px,"+dy+"px) scale("+s+")";
   orb.style.visibility="visible";orb.style.transition="none";
   orb.style.transform=T(.08);
