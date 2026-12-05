@@ -2487,7 +2487,7 @@ ta.addEventListener("input",()=>{if(!stimOn)return;const now=Date.now();if(now-s
 // Easter egg (admins disabled stimulation): five quick taps pop the orb like a balloon. Torn latex scraps fly out,
 // then a pump inflates it at the bottom of the screen and it floats back up to its place.
 function orbBurst(cx,cy,R){
- // Torn latex pieces drawn on a canvas (no CSS clip-path), so they render the same on every browser.
+ // Torn latex pieces on a canvas: curled rubber crescents with a highlight and a darker rim.
  const tint=(getComputedStyle(orb).getPropertyValue("--orb-a")||"").trim()||"#78a4fa";
  const rnd=(a,b)=>a+Math.random()*(b-a);
  const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -2498,16 +2498,27 @@ function orbBurst(cx,cy,R){
  document.body.appendChild(c);
  const g=c.getContext("2d");g.scale(dpr,dpr);
  const pieces=[];
- for(let i=0;i<16;i++){
-  const sides=6+Math.floor(Math.random()*3),big=i<4,rr=R*(big?rnd(.9,1.25):rnd(.4,.8)),pts=[];
-  for(let k=0;k<sides;k++){const a=k/sides*Math.PI*2+rnd(-.3,.3),q=rr*rnd(.6,1.15);pts.push([Math.cos(a)*q,Math.sin(a)*q])}
+ for(let i=0;i<18;i++){
+  const big=i<5,L=R*(big?rnd(1.0,1.5):rnd(.45,.95));
   const ang=rnd(0,Math.PI*2),sp=R*rnd(4,9);
-  pieces.push({pts,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-R*rnd(2,4),rot0:rnd(0,Math.PI*2),spin:rnd(-9,9)});
+  pieces.push({L,Wd:L*rnd(.2,.34),curl:rnd(-.35,.35),vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-R*rnd(2,4),rot0:rnd(0,Math.PI*2),spin:rnd(-9,9),dot:false});
+ }
+ for(let i=0;i<10;i++){
+  const ang=rnd(0,Math.PI*2),sp=R*rnd(5,10);
+  pieces.push({L:rnd(2,3.5),Wd:0,curl:0,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-R*rnd(2,4),rot0:0,spin:0,dot:true});
  }
  const G=R*16,LIFE=1.5,t0=performance.now();
  let done=false;
  const finish=()=>{if(!done){done=true;c.remove()}};
  setTimeout(finish,LIFE*1000+400);
+ const shard=p=>{
+  const L=p.L,Wd=p.Wd;
+  g.beginPath();g.moveTo(-L,0);g.quadraticCurveTo(p.curl*L,-Wd*1.8,L,0);g.quadraticCurveTo(p.curl*L*.5,Wd*.35,-L,0);g.closePath();
+  const gr=g.createLinearGradient(-L,0,L,0);
+  gr.addColorStop(0,tint);gr.addColorStop(.42,"rgba(255,255,255,.8)");gr.addColorStop(1,tint);
+  g.fillStyle=gr;g.fill();
+  g.strokeStyle="rgba(20,50,130,.35)";g.lineWidth=1.2;g.stroke();
+ };
  const frame=now=>{
   const t=(now-t0)/1000;
   g.clearRect(0,0,W,H);
@@ -2515,10 +2526,9 @@ function orbBurst(cx,cy,R){
   for(const p of pieces){
    const x=cx+p.vx*t,y=cy+p.vy*t+.5*G*t*t,a=p.rot0+p.spin*t;
    g.globalAlpha=t<LIFE*.6?1:Math.max(0,1-(t-LIFE*.6)/(LIFE*.4));
-   g.save();g.translate(x,y);g.rotate(a);
-   const gr=g.createLinearGradient(-R*.5,-R*.5,R*.5,R*.5);
-   gr.addColorStop(0,"rgba(255,255,255,.85)");gr.addColorStop(.35,tint);gr.addColorStop(1,tint);
-   g.fillStyle=gr;g.beginPath();p.pts.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();
+   g.save();g.translate(x,y);
+   if(p.dot){g.fillStyle=tint;g.beginPath();g.arc(0,0,p.L,0,Math.PI*2);g.fill()}
+   else{g.rotate(a);shard(p)}
    g.restore();
   }
   g.globalAlpha=1;
@@ -2530,41 +2540,48 @@ async function orbPop(){
  if(orb._popping)return;orb._popping=true;
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
- orb.style.animation="none";
- const r=orb.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;
+ orb.getAnimations().forEach(a=>a.cancel());
+ orb.style.animation="none";orb.style.transform="";
+ // Rest position from layout (offsetTop ignores transforms, so a :active press cannot shift it)
+ const ip=orb.offsetParent||orb.parentElement,ipr=ip.getBoundingClientRect();
+ const R=orb.offsetHeight/2,cx=ipr.left+ip.clientLeft+orb.offsetLeft+R,cy=ipr.top+ip.clientTop+orb.offsetTop-ip.scrollTop+R;
  if(reduce){
   await orb.animate([{opacity:1},{opacity:0}],{duration:250,fill:"forwards"}).finished;
+  orb.getAnimations().forEach(a=>a.cancel());
   orb.style.visibility="hidden";await sleep(2800);
   orb.style.visibility="visible";await orb.animate([{opacity:0},{opacity:1}],{duration:400}).finished;
  } else {
   // 1. stretch, then burst
   await orb.animate([{transform:"scale(1)"},{transform:"scale(1.14,.9)"}],{duration:90,easing:"ease-out",fill:"forwards"}).finished;
-  orb.style.visibility="hidden";orb.getAnimations().forEach(a=>a.cancel());
+  orb.getAnimations().forEach(a=>a.cancel());
+  orb.style.visibility="hidden";
   orbBurst(cx,cy,R);
   await sleep(2600);
-  // 2. bottom of the safe area: the pump sits below it; read the device inset from a probe
+  // 2. one animation: pump strokes from the visible bottom, then float back to the rest spot.
+  // It ends on the identity transform, so there is no inline style to hand off and no snap back.
   const probe=document.createElement("div");
   probe.style.cssText="position:fixed;left:0;bottom:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)";
   document.body.appendChild(probe);
   const inset=parseFloat(getComputedStyle(probe).paddingBottom)||0;probe.remove();
-  // bottom of the visible app area: innerHeight on iOS excludes the browser toolbar
   const dy=(innerHeight-inset-R-8)-cy;
-  const T=s=>"translate(0px,"+dy+"px) scale("+s+")";
-  orb.style.visibility="visible";orb.style.transition="none";
-  orb.style.transform=T(.08);
-  for(const s of [.16,.32,.5,.68,.84,.96]){
-   const a=orb.animate([{transform:T(s*.9)},{transform:T(s*1.05),offset:.5},{transform:T(s)}],{duration:150,easing:"ease-out",fill:"forwards"});
-   await a.finished;orb.style.transform=T(s);a.cancel();
-   await sleep(60);
+  const STEP=165,FLOAT_START=990,FLOAT_LEN=2800,TOTAL=FLOAT_START+FLOAT_LEN;
+  const smooth=u=>u*u*(3-2*u);
+  const T=(sc,y)=>"translate(0px,"+y.toFixed(2)+"px) scale("+sc+")";
+  const kf=[{transform:T(.08,dy),offset:0,easing:"ease-out"}];
+  [.16,.32,.5,.68,.84,1].forEach((v,k)=>{
+   kf.push({transform:T(v*1.05,dy),offset:(k*STEP+85)/TOTAL,easing:"ease-in"});
+   kf.push({transform:T(v,dy),offset:((k+1)*STEP)/TOTAL,easing:"ease-out"});
+  });
+  const N=30;
+  for(let i=1;i<=N;i++){
+   const u=i/N,x=Math.sin(u*Math.PI*4)*7*(1-u*.6),y=dy*(1-smooth(u));
+   kf.push({transform:"translate("+x.toFixed(2)+"px,"+y.toFixed(2)+"px) scale(1)",offset:(FLOAT_START+u*FLOAT_LEN)/TOTAL,easing:"linear"});
   }
-  // 3. full size: floats back up like a balloon, swaying side to side as it rises
-  const smooth=t=>t*t*(3-2*t);const N=32,kf=[];
-  for(let k=0;k<=N;k++){const t=k/N;const x=Math.sin(t*Math.PI*4)*7*(1-t*.6);const y=dy*(1-smooth(t));
-   kf.push({transform:"translate("+x.toFixed(2)+"px,"+y.toFixed(2)+"px) scale(1)",offset:t});}
-  const a=orb.animate(kf,{duration:2800,easing:"linear",fill:"forwards"});
-  await a.finished;a.cancel();
+  kf.push({transform:"translate(0px,0px) scale(1)",offset:1});
+  orb.style.visibility="visible";
+  await orb.animate(kf,{duration:TOTAL,easing:"linear",fill:"none"}).finished;
  }
- orb.style.transform="";orb.style.transition="";orb.style.animation="";orb.style.visibility="";
+ orb.style.animation="";orb.style.visibility="";
  orb._popping=false;orb._cool=Date.now()+1500;
 }
 // Five quick taps: admins allow stimulation -> confirm prompt; admins disable it -> the orb pops.
