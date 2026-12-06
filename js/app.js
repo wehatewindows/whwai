@@ -2490,11 +2490,7 @@ function orbBurst(cx,cy,R){
  const layer=document.createElement("div");layer.className="orb-burst";document.body.appendChild(layer);
  const tint=getComputedStyle(orb).getPropertyValue("--orb-a").trim()||"#78a4fa";
  const rnd=(a,b)=>a+Math.random()*(b-a);
- const ring=document.createElement("i");
- ring.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+(R*2)+"px;height:"+(R*2)+"px;margin:"+(-R)+"px 0 0 "+(-R)+"px;border-radius:50%;border:3px solid rgba(255,255,255,.95);pointer-events:none";
- layer.appendChild(ring);
- ring.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(2)",opacity:0}],{duration:360,easing:"ease-out"});
- for(let i=0;i<14;i++){
+  for(let i=0;i<14;i++){
   const big=i<4;
   const w=big?rnd(R*.9,R*1.3):rnd(R*.4,R*.85),h=w*rnd(.6,1);
   const el=document.createElement("i");
