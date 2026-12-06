@@ -2487,54 +2487,33 @@ ta.addEventListener("input",()=>{if(!stimOn)return;const now=Date.now();if(now-s
 // Easter egg (admins disabled stimulation): five quick taps pop the orb like a balloon. Torn latex scraps fly out,
 // then a pump inflates it at the bottom of the screen and it floats back up to its place.
 function orbBurst(cx,cy,R){
- // Torn latex pieces on a canvas: curled rubber crescents with a highlight and a darker rim.
- const tint=(getComputedStyle(orb).getPropertyValue("--orb-a")||"").trim()||"#78a4fa";
+ const layer=document.createElement("div");layer.className="orb-burst";document.body.appendChild(layer);
+ const tint=getComputedStyle(orb).getPropertyValue("--orb-a").trim()||"#78a4fa";
  const rnd=(a,b)=>a+Math.random()*(b-a);
- const dpr=Math.min(2,window.devicePixelRatio||1);
- const W=innerWidth,H=innerHeight;
- const c=document.createElement("canvas");
- c.className="orb-burst";c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
- c.style.cssText="position:fixed;left:0;top:0;width:"+W+"px;height:"+H+"px;pointer-events:none;z-index:9999";
- document.body.appendChild(c);
- const g=c.getContext("2d");g.scale(dpr,dpr);
- const pieces=[];
- for(let i=0;i<18;i++){
-  const big=i<5,L=R*(big?rnd(1.0,1.5):rnd(.45,.95));
-  const ang=rnd(0,Math.PI*2),sp=R*rnd(4,9);
-  pieces.push({L,Wd:L*rnd(.2,.34),curl:rnd(-.35,.35),vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-R*rnd(2,4),rot0:rnd(0,Math.PI*2),spin:rnd(-9,9),dot:false});
+ const ring=document.createElement("i");
+ ring.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+(R*2)+"px;height:"+(R*2)+"px;margin:"+(-R)+"px 0 0 "+(-R)+"px;border-radius:50%;border:3px solid rgba(255,255,255,.95);pointer-events:none";
+ layer.appendChild(ring);
+ ring.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(2)",opacity:0}],{duration:360,easing:"ease-out"});
+ for(let i=0;i<14;i++){
+  const big=i<4;
+  const w=big?rnd(R*.9,R*1.3):rnd(R*.4,R*.85),h=w*rnd(.6,1);
+  const el=document.createElement("i");
+  // torn outline: points around a ragged circle
+  const n=8,pts=[];
+  for(let k=0;k<n;k++){const a=k*Math.PI*2/n+rnd(-.25,.25),rr=rnd(34,50);pts.push((50+rr*Math.cos(a)).toFixed(0)+"% "+(50+rr*Math.sin(a)).toFixed(0)+"%")}
+  el.style.cssText="position:fixed;left:"+cx+"px;top:"+cy+"px;width:"+w+"px;height:"+h+"px;margin:"+(-w/2)+"px 0 0 "+(-h/2)+"px;"+
+   "background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 42%),"+tint+";clip-path:polygon("+pts.join(",")+");pointer-events:none";
+  layer.appendChild(el);
+  const ang=rnd(0,Math.PI*2),dist=R*rnd(2.4,4.6);
+  const dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist-R*rnd(.6,1.2);
+  const rot=rnd(-720,720);
+  el.animate([
+   {transform:"translate(0,0) rotate(0deg) scale(.6)",opacity:1},
+   {transform:"translate("+dx+"px,"+dy+"px) rotate("+(rot*.5)+"deg) scale(1)",opacity:1,offset:.4},
+   {transform:"translate("+(dx*1.1)+"px,"+(dy+R*rnd(3,4.5))+"px) rotate("+rot+"deg) scale(1)",opacity:0}
+  ],{duration:rnd(1000,1400),easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
  }
- for(let i=0;i<10;i++){
-  const ang=rnd(0,Math.PI*2),sp=R*rnd(5,10);
-  pieces.push({L:rnd(2,3.5),Wd:0,curl:0,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-R*rnd(2,4),rot0:0,spin:0,dot:true});
- }
- const G=R*16,LIFE=1.5,t0=performance.now();
- let done=false;
- const finish=()=>{if(!done){done=true;c.remove()}};
- setTimeout(finish,LIFE*1000+400);
- const shard=p=>{
-  const L=p.L,Wd=p.Wd;
-  g.beginPath();g.moveTo(-L,0);g.quadraticCurveTo(p.curl*L,-Wd*1.8,L,0);g.quadraticCurveTo(p.curl*L*.5,Wd*.35,-L,0);g.closePath();
-  const gr=g.createLinearGradient(-L,0,L,0);
-  gr.addColorStop(0,tint);gr.addColorStop(.42,"rgba(255,255,255,.8)");gr.addColorStop(1,tint);
-  g.fillStyle=gr;g.fill();
-  g.strokeStyle="rgba(20,50,130,.35)";g.lineWidth=1.2;g.stroke();
- };
- const frame=now=>{
-  const t=(now-t0)/1000;
-  g.clearRect(0,0,W,H);
-  if(t<.35){const k=t/.35;g.globalAlpha=1-k;g.strokeStyle="#ffffff";g.lineWidth=3;g.beginPath();g.arc(cx,cy,R*(.7+k*1.4),0,Math.PI*2);g.stroke()}
-  for(const p of pieces){
-   const x=cx+p.vx*t,y=cy+p.vy*t+.5*G*t*t,a=p.rot0+p.spin*t;
-   g.globalAlpha=t<LIFE*.6?1:Math.max(0,1-(t-LIFE*.6)/(LIFE*.4));
-   g.save();g.translate(x,y);
-   if(p.dot){g.fillStyle=tint;g.beginPath();g.arc(0,0,p.L,0,Math.PI*2);g.fill()}
-   else{g.rotate(a);shard(p)}
-   g.restore();
-  }
-  g.globalAlpha=1;
-  if(t<LIFE)requestAnimationFrame(frame);else finish();
- };
- requestAnimationFrame(frame);
+ setTimeout(()=>layer.remove(),2000);
 }
 async function orbPop(){
  if(orb._popping)return;orb._popping=true;
