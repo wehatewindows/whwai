@@ -117,23 +117,23 @@ function safeState(value){
   cur:raw.cur!=null&&chats.some(c=>c.id===String(raw.cur))?String(raw.cur):null,
   dead:safeDead(raw.dead),
   groups:safeGroups(raw.groups),
-  model:model||"aries-1",
+  model:model||"aries",
   col:!!raw.col
  };
- chats.forEach(c=>{if(!c.model)c.model="aries-1"});
+ chats.forEach(c=>{if(!c.model)c.model="aries"});
  return state;
 }
 let S=null;
 try{S=safeState(JSON.parse(store.get()||"null"))}catch(e){S=safeState(null)}
 try{store.set(JSON.stringify(S))}catch(e){}
-let availableModels=[{id:"aries-1",name:"Aries",description:"Best for quick, straightforward reasoning and everyday questions."}];
+let availableModels=[{id:"aries",name:"Aries",description:"Best for quick, straightforward reasoning and everyday questions."}];
 const clean=()=>({chats:S.chats.map(safeChat).filter(Boolean),dead:safeDead(S.dead),groups:safeGroups(S.groups)});
 const persistedState=()=>({
  chats:clean().chats,
  cur:S.cur&&S.chats.some(c=>c.id===S.cur)?S.cur:null,
  dead:clean().dead,
  groups:clean().groups,
- model:safeText(S.model||"aries-1",80),
+ model:safeText(S.model||"aries",80),
  col:!!S.col
 });
 let localRevision=0;
@@ -909,14 +909,14 @@ function hideEl(el,ms){
 function showEl(el){if(!el)return;if(el._lt){clearTimeout(el._lt);el._lt=null}unsettle(el);el.classList.remove("leaving");el.hidden=false}
 function swapText(el,text){if(!el||el.textContent===text)return;el.textContent=text;el.classList.remove("swap");void el.offsetWidth;el.classList.add("swap")}
 function selectedModelId(){
- const c=C();const id=(c&&c.model)||S.model||"aries-1";
- return availableModels.some(m=>m.id===id)?id:"aries-1";
+ const c=C();const id=(c&&c.model)||S.model||"aries";
+ return availableModels.some(m=>m.id===id)?id:"aries";
 }
 // Updates the label, Vela styling and checkmarks in place, so an open or fading menu does not get rebuilt.
 function alphaTagEl(){const t=document.createElement("span");t.className="alpha-tag";t.textContent="Alpha";return t}
 function modelLabelHTML(selected){return '<span class="model-name">'+esc(selected.name)+'</span>'+I.chev}
 function paintModelSelection(){
- document.body.classList.toggle("vela-mode",selectedModelId()==="vela-1");
+ document.body.classList.toggle("vela-mode",selectedModelId()==="vela");
  const id=selectedModelId(),selected=availableModels.find(m=>m.id===id)||availableModels[0];
  const label=$("model"),changed=!!label.dataset.name&&label.dataset.name!==selected.name;
  label.innerHTML=modelLabelHTML(selected);label.dataset.name=selected.name;
@@ -925,14 +925,14 @@ function paintModelSelection(){
  [...options.children].forEach((b,i)=>{const m=availableModels[i];if(!m)return;b.setAttribute("aria-checked",String(m.id===id));const t=b.querySelector("i");if(t)t.innerHTML=m.id===id?I.check:""});
 }
 function updateModelUI(){
- document.body.classList.toggle("vela-mode",selectedModelId()==="vela-1");
+ document.body.classList.toggle("vela-mode",selectedModelId()==="vela");
  const id=selectedModelId(),selected=availableModels.find(m=>m.id===id)||availableModels[0];
  $("model").innerHTML=modelLabelHTML(selected);$("model").dataset.name=selected.name;
  const options=$("model-options");if(!options)return;options.innerHTML="";
  availableModels.forEach(m=>{
   const b=document.createElement("button");b.type="button";b.className="mi";b.setAttribute("role","menuitemradio");b.setAttribute("aria-checked",String(m.id===id));
   const copy=document.createElement("div");
-  if(m.id==="vela-1"){
+  if(m.id==="vela"){
    const head=document.createElement("span");head.className="alpha-head";
    const name=document.createElement("span");name.textContent=m.name;
    head.append(name,alphaTagEl());copy.append(head);
@@ -947,22 +947,22 @@ function updateModelUI(){
    if(c){c.model=m.id;touch(c)}
    save();pop(false);paintModelSelection();refreshSendState();
    if(c)setTimeout(renderChat,160);
-   if(m.id==="aries-1")setTimeout(showAriesIntroOnce,100);
+   if(m.id==="aries")setTimeout(showAriesIntroOnce,100);
   };
   options.appendChild(b);
  });
 }
 // Models from the server, and Vela, which only admins see while it is in testing.
-let serverModelList=[{id:"aries-1",name:"Aries",description:"Best for quick, straightforward reasoning and everyday questions."}];
-const VELA_MODEL={id:"vela-1",name:"Vela",description:"Thinks through harder questions in more depth and searches the web for current, sourced answers."};
+let serverModelList=[{id:"aries",name:"Aries",description:"Best for quick, straightforward reasoning and everyday questions."}];
+const VELA_MODEL={id:"vela",name:"Vela",description:"Thinks through harder questions in more depth and searches the web for current, sourced answers."};
 function isAdminSignedIn(){return !!(accountSession&&accountSession.token&&accountSession.user&&accountSession.user.role==="admin")}
 function sourceDomain_(url){try{return new URL(url).hostname.replace(/^www\./,"")}catch(e){return ""}}
 // Site icon for a source, from Google's favicon service (it receives only the domain name).
 function favUrl_(url){const d=sourceDomain_(url);return d?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(d)+"&sz=32":""}
 function updateAvailableModels(models){
  if(!Array.isArray(models))return;
- const cleanModels=models.filter(m=>m&&typeof m.id==="string"&&typeof m.name==="string"&&m.name.trim()).map(m=>({id:m.id,name:m.name,description:m.id==="aries-1"?"Best for quick, straightforward reasoning and everyday questions.":String(m.description||"")}));
- if(!cleanModels.some(m=>m.id==="aries-1"))cleanModels.unshift({id:"aries-1",name:"Aries",description:"Best for quick, straightforward reasoning and everyday questions."});
+ const cleanModels=models.filter(m=>m&&typeof m.id==="string"&&typeof m.name==="string"&&m.name.trim()).map(m=>({id:m.id,name:m.name,description:m.id==="aries"?"Best for quick, straightforward reasoning and everyday questions.":String(m.description||"")}));
+ if(!cleanModels.some(m=>m.id==="aries"))cleanModels.unshift({id:"aries",name:"Aries",description:"Best for quick, straightforward reasoning and everyday questions."});
  serverModelList=cleanModels;applyModelList();
 }
 // Builds the picker list: server models, plus Vela for admins. Repairs chats on a model that is no longer listed.
@@ -974,8 +974,8 @@ function applyModelList(){
  // The server may also list Vela for admins. Drop that copy so the local entry is the only one.
  availableModels=serverModelList.filter(m=>m.id!==VELA_MODEL.id).concat(velaEntry?[velaEntry]:[]);
  let repaired=false;
- S.chats.forEach(c=>{if(!availableModels.some(m=>m.id===c.model&&!m.disabled)){c.model="aries-1";repaired=true}});
- if(!availableModels.some(m=>m.id===S.model&&!m.disabled)){S.model="aries-1";repaired=true}
+ S.chats.forEach(c=>{if(!availableModels.some(m=>m.id===c.model&&!m.disabled)){c.model="aries";repaired=true}});
+ if(!availableModels.some(m=>m.id===S.model&&!m.disabled)){S.model="aries";repaired=true}
  if(repaired)save(true);
  updateModelUI();
 }
@@ -1516,7 +1516,7 @@ async function answer(c,q){
   let full,err=0,sources=[],thinking="",usedModel=null,limitNow=false,endedNow=false,usedTools=[],supportNow=false;
   if(API_URL){
    try{
-    const modelId=availableModels.some(m=>m.id===c.model&&!m.disabled)?c.model:(S.model||"aries-1");
+    const modelId=availableModels.some(m=>m.id===c.model&&!m.disabled)?c.model:(S.model||"aries");
     if(c.model!==modelId)c.model=modelId;
     const j=await post({action:"chat",model:modelId,chatId:c.id,messages:hist(c)},controller.signal);
     if(responseWasStopped||run!==answerRunId)return;
@@ -1547,7 +1547,7 @@ async function answer(c,q){
   if(responseWasStopped||run!==answerRunId)return;
   const target=S.chats.find(x=>x.id===c.id);
   if(!target)return;
-  if(limitNow)full="You've used your limit for now. Try again later.";if(supportNow)target.sup=1;target.m.push(err?{r:"a",x:full,at:Date.now(),_l:1,err:1,limit:limitNow?1:0}:{r:"a",x:full,at:Date.now(),sources:sources,thinking:thinking,tools:usedTools,_fade:(supportNow||target.sup)?1:0,model:usedModel||target.model||S.model||"aries-1",_l:1});if(endedNow)target.ended=1;target.u=Date.now();touch(target);save();renderList();footFadeNext=true;renderChat(fastReply);
+  if(limitNow)full="You've used your limit for now. Try again later.";if(supportNow)target.sup=1;target.m.push(err?{r:"a",x:full,at:Date.now(),_l:1,err:1,limit:limitNow?1:0}:{r:"a",x:full,at:Date.now(),sources:sources,thinking:thinking,tools:usedTools,_fade:(supportNow||target.sup)?1:0,model:usedModel||target.model||S.model||"aries",_l:1});if(endedNow)target.ended=1;target.u=Date.now();touch(target);save();renderList();footFadeNext=true;renderChat(fastReply);
   if(err&&!limitNow&&!endedNow)toast("Couldn't get an answer.",{retry:()=>regen()});
   if(API_URL&&!err&&target.auto)genTitle(target);
 
@@ -1580,7 +1580,7 @@ function sendBlockReason(){
  if(C()&&C().ended)return"This chat was ended, so messages can't be sent. Start a new chat to continue.";
  if(accountDisabledGate)return"This account is disabled, so messages can't be sent.";
  if(limitHit()&&!(accountSession&&accountSession.token))return`You've used today's ${GUEST_LIMIT} free messages. Sign in or create an account for more, or try again after midnight Hawaii time.`;
- if(velaLimitActive()&&selectedModelId()==="vela-1")return velaLimitText(velaLimitState());
+ if(velaLimitActive()&&selectedModelId()==="vela")return velaLimitText(velaLimitState());
  return"";
 }
 // Vela limits (per account window, or the daily cap) reuse the same limit bar as the guest limit.
@@ -1606,7 +1606,7 @@ function refreshSendState(){
  const r=sendBlockReason();
  const lb=$("limit-bar");
  const vela=velaLimitState();
- const velaShown=!!vela&&selectedModelId()==="vela-1";
+ const velaShown=!!vela&&selectedModelId()==="vela";
  const showLimit=velaShown||(limitHit()&&!aiDisabled&&!accountDisabledGate&&!(accountSession&&accountSession.token));
  if(lb){
   if(showLimit)showEl(lb);else hideEl(lb);
@@ -1652,7 +1652,7 @@ function sendNow(){
  if(!accountReady){toast("Checking your account session. Please wait.");return}
  if(accountSession&&accountSession.user&&accountSession.user.mustChange){renderRequiredPasswordChange();return}
  ta.value="";fit();let c=C();
-   if(!c){c={id:uid(),t:makeTitle(q),auto:1,u:Date.now(),model:S.model||"aries-1",m:[]};S.chats.push(c);S.cur=c.id;lastChatRenderId=c.id}
+   if(!c){c={id:uid(),t:makeTitle(q),auto:1,u:Date.now(),model:S.model||"aries",m:[]};S.chats.push(c);S.cur=c.id;lastChatRenderId=c.id}
  c.m.push({r:"u",x:q,at:Date.now()});
  c.u=Date.now();touch(c);save();renderList();chatEl.classList.remove("chat-in");clearTimeout(chatEl._inT);renderChat(true);answer(c,q);
 }
@@ -1791,7 +1791,7 @@ function hideAriesIntro(markSeen){
 }
 function showAriesIntroOnce(){
  if(ariesIntroShownThisPage||document.body.classList.contains("access-locked")||document.body.classList.contains("body-limit")||$("app-frame").getAttribute("aria-hidden")==="true")return;
- if(selectedModelId()!=="aries-1")return;
+ if(selectedModelId()!=="aries")return;
  try{if(localStorage.getItem(ARIES_INTRO_KEY)==="1"){ariesIntroShownThisPage=true;return}}catch(e){}
  const tip=$("aries-info-pop");if(!tip)return;
  ariesIntroShownThisPage=true;
@@ -1803,7 +1803,7 @@ $("aries-info-got-it").onclick=()=>hideAriesIntro(true);
 sendBtn.onclick=()=>{if(busy){stopAnswer();return}const r=sendBlockReason();if(r){blockToast(r);return}send()};
 $("limit-signin").onclick=()=>openSettings(()=>renderAccountAuth("login"));
 $("limit-signup").onclick=()=>openSettings(()=>renderAccountAuth("signup"));
-$("limit-use-aries").onclick=()=>{const c=C();S.model="aries-1";if(c){c.model="aries-1";touch(c)}save();paintModelSelection();refreshSendState();if(c)setTimeout(renderChat,160);setTimeout(showAriesIntroOnce,100)};
+$("limit-use-aries").onclick=()=>{const c=C();S.model="aries";if(c){c.model="aries";touch(c)}save();paintModelSelection();refreshSendState();if(c)setTimeout(renderChat,160);setTimeout(showAriesIntroOnce,100)};
 refreshSendState();
 setInterval(refreshSendState,60000);
 ta.addEventListener("input",()=>fit(true));ta.addEventListener("scroll",()=>syncComposerVisual(false));ta.addEventListener("select",()=>syncComposerVisual(false));ta.addEventListener("keyup",()=>syncComposerVisual(false));ta.addEventListener("pointerup",()=>syncComposerVisual(false));window.addEventListener("resize",()=>syncComposerVisual(false));fit();
@@ -2050,8 +2050,8 @@ function reduceMotion(){return !!(window.matchMedia&&matchMedia("(prefers-reduce
 function supportTestCmd(q){
  if(!/^\/test support_card$/i.test(q.trim()))return false;
  const u=accountSession&&accountSession.user;if(!u||u.role!=="admin"){toast("Admins only.");return true}
- let c=C();if(!c){c={id:uid(),t:"Support card test",auto:0,u:Date.now(),model:S.model||"aries-1",m:[]};S.chats.push(c);S.cur=c.id}
- c.sup=1;c.m.push({r:"a",x:"This is a test of the support card. Nothing was sent to the AI.",at:Date.now(),test:1,_fade:1,model:c.model||S.model||"aries-1",_l:1});
+ let c=C();if(!c){c={id:uid(),t:"Support card test",auto:0,u:Date.now(),model:S.model||"aries",m:[]};S.chats.push(c);S.cur=c.id}
+ c.sup=1;c.m.push({r:"a",x:"This is a test of the support card. Nothing was sent to the AI.",at:Date.now(),test:1,_fade:1,model:c.model||S.model||"aries",_l:1});
  c.u=Date.now();touch(c);save();renderList();renderChat(true);return true;
 }
 function stimAdminCmd(q){
@@ -2582,14 +2582,14 @@ async function syncAccountChatsNow(){if(selfDisabledInfo||!gatesPassed())return;
   if(result&&Array.isArray(result.chats)){
    const wasInitialSync=accountInitialSyncPending;
    const localCur=S.cur;
-   const before=JSON.stringify({cur:S.cur,chats:S.chats.map(c=>[c.id,c.mu||c.u,c.t,c.p,c.model||"aries-1",c.g||""]),dead:S.dead,groups:S.groups.map(g=>[g.id,g.mu,g.name,g.del||0])});
+   const before=JSON.stringify({cur:S.cur,chats:S.chats.map(c=>[c.id,c.mu||c.u,c.t,c.p,c.model||"aries",c.g||""]),dead:S.dead,groups:S.groups.map(g=>[g.id,g.mu,g.name,g.del||0])});
    const merged=mergeLocalAndRemote({chats:S.chats,dead:S.dead,cur:S.cur,groups:S.groups},{chats:result.chats,dead:result.dead,cur:result.cur,groups:result.groups});
    S.chats=merged.chats;S.dead=merged.dead;S.groups=merged.groups;
    const fallbackCur=(S.chats[0]&&S.chats[0].id)||null;
    if(wasInitialSync)S.cur=merged.cur&&S.chats.some(c=>c.id===merged.cur)?merged.cur:fallbackCur;
    else S.cur=(localCur===null||S.chats.some(c=>c.id===localCur))?localCur:fallbackCur;
    store.set(JSON.stringify(persistedState()));
-   const after=JSON.stringify({cur:S.cur,chats:S.chats.map(c=>[c.id,c.mu||c.u,c.t,c.p,c.model||"aries-1",c.g||""]),dead:S.dead,groups:S.groups.map(g=>[g.id,g.mu,g.name,g.del||0])});
+   const after=JSON.stringify({cur:S.cur,chats:S.chats.map(c=>[c.id,c.mu||c.u,c.t,c.p,c.model||"aries",c.g||""]),dead:S.dead,groups:S.groups.map(g=>[g.id,g.mu,g.name,g.del||0])});
    accountInitialSyncPending=false;
    if(before!==after||wasInitialSync){renderList();renderChat()}
    accountLastSync=Date.now();accountSyncFailed=false;syncRetryDelay=0;
@@ -2692,9 +2692,9 @@ async function resumeAccountSession(){
  }
 }
 function clearLocalWhwData(removeSession){
- S={chats:[],cur:null,dead:[],groups:[],model:"aries-1",col:!!S.col};mem=null;
+ S={chats:[],cur:null,dead:[],groups:[],model:"aries",col:!!S.col};mem=null;
  /* The device ID stays through sign-out and data clears, so a disabled browser remains disabled. */
- try{localStorage.removeItem(KEY);localStorage.removeItem(ARIES_INTRO_KEY);localStorage.removeItem(EXPORT_COOLDOWN_KEY)}catch(e){mem=JSON.stringify({chats:[],cur:null,dead:[],model:"aries-1",col:!!S.col})}
+ try{localStorage.removeItem(KEY);localStorage.removeItem(ARIES_INTRO_KEY);localStorage.removeItem(EXPORT_COOLDOWN_KEY)}catch(e){mem=JSON.stringify({chats:[],cur:null,dead:[],model:"aries",col:!!S.col})}
  exportCooldownMemory=0;ariesIntroShownThisPage=false;hideAriesIntro(false);
  if(removeSession)clearAccountSession();
  try{store.set(JSON.stringify(persistedState()))}catch(e){}
@@ -2791,7 +2791,7 @@ function dateLabel(value){
 function exportSettings(){
  let introSeen=false,whatsNew="";
  try{introSeen=localStorage.getItem(ARIES_INTRO_KEY)==="1";whatsNew=localStorage.getItem(WHATS_NEW_KEY)||""}catch(e){}
- return {model:S.model||"aries-1",sidebarCollapsed:!!S.col,confirmDeleteChats:confirmDeleteEnabled(),ariesIntroShown:introSeen,whatsNewSeen:whatsNew};
+ return {model:S.model||"aries",sidebarCollapsed:!!S.col,confirmDeleteChats:confirmDeleteEnabled(),ariesIntroShown:introSeen,whatsNewSeen:whatsNew};
 }
 function makeChatExport(source,fromServer,opts){
  const options=opts||{},groupList=Array.isArray(options.groups)?options.groups:[],groupNames=new Map(groupList.map(g=>[g.id,g.name]));
@@ -3474,7 +3474,7 @@ function showBreachConfirm(el,message){
  if(!$("breach-ack")){const wrap=document.createElement("label");wrap.className="check-row breach-ack";wrap.innerHTML='<input type="checkbox" id="breach-ack"> I understand the risk, and I want to keep this password anyway.';el.insertAdjacentElement("afterend",wrap)}
 }
 function passwordError(message,field){const el=$("password-change-error");const target=field||$("new-password");if(target&&window.fieldError){if(el)el.hidden=true;window.fieldError(target,message,true);return}if(el){el.textContent=message;el.hidden=false}}
-function clearSignedInLocalCache(){clearAccountSession();try{localStorage.removeItem(ARIES_INTRO_KEY)}catch(e){}ariesIntroShownThisPage=false;S={chats:[],cur:null,dead:[],groups:[],model:"aries-1",col:!!S.col};store.set(JSON.stringify(persistedState()));renderList();renderChat()}
+function clearSignedInLocalCache(){clearAccountSession();try{localStorage.removeItem(ARIES_INTRO_KEY)}catch(e){}ariesIntroShownThisPage=false;S={chats:[],cur:null,dead:[],groups:[],model:"aries",col:!!S.col};store.set(JSON.stringify(persistedState()));renderList();renderChat()}
 async function performSignoutCurrent(){
  if(!accountSession||!accountSession.token)return;
  const buttons=mbody.querySelectorAll("button");buttons.forEach(b=>b.disabled=true);setMsg("Signing out…");
