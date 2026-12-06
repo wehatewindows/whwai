@@ -1816,12 +1816,14 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
 
 /* ---- Desktop, sidebar collapsed: centred column, bigger orb, tighter bubbles, motion ---- */
 @media (min-width:641px){
-.frame.collapsed .main>.input,.frame.collapsed .main>.note,.frame.collapsed .main>.banner-stack,.frame.collapsed .main>.scroll{width:min(1062px,calc(100% - 32px));margin-left:auto;margin-right:auto;box-sizing:border-box}
+.frame.collapsed .main>.input,.frame.collapsed .main>.note,.frame.collapsed .main>.banner-stack,.frame.collapsed .main>.scroll{width:min(1180px,calc(100% - 12px));margin-left:auto;margin-right:auto;padding-right:0;box-sizing:border-box}
 .frame.collapsed .main>.note{padding-left:0}
-.frame.collapsed #chat{width:min(1180px,calc(100% - 24px))!important;margin-left:auto!important;margin-right:auto!important;padding-left:0;padding-right:0;gap:10px}
-.frame.collapsed .orb{width:76px!important;height:76px!important;left:calc(100% + 48px)!important;right:auto!important;bottom:calc(100% + 22px)!important;top:auto!important;margin-top:0!important}
+.frame.collapsed #chat{width:min(1180px,calc(100% - 12px))!important;margin-left:auto!important;margin-right:auto!important;padding-left:0;padding-right:0;gap:10px}
+.frame.collapsed .orb{width:76px!important;height:76px!important;left:calc(100% - 76px)!important;right:auto!important;bottom:calc(100% + 22px)!important;top:auto!important;margin-top:0!important}
 .orb{transition:transform .14s cubic-bezier(.2,.7,.2,1),opacity .3s cubic-bezier(.2,.7,.2,1),visibility 0s linear 0s,width .32s cubic-bezier(.2,.7,.2,1),height .32s cubic-bezier(.2,.7,.2,1),--orb-a .5s ease,--orb-b .5s ease,--orb-c .5s ease}
-.frame.collapsed .msg{max-width:78%;padding:10px 14px;animation:msgIn .32s cubic-bezier(.2,.7,.2,1) both}
+.frame.collapsed .msg{max-width:78%;padding:10px 14px}
+.frame.collapsed .msg.fresh{animation:msgIn .32s cubic-bezier(.2,.7,.2,1) both}
+@media (min-width:1324px){.frame.collapsed .orb{left:calc(100% + ((100vw - 24px - 100%) / 2 - 76px) / 2)!important}}
 .frame.collapsed .msg.u{padding:9px 16px;border-radius:22px}
 .frame.collapsed .info-pop{right:0}
 .frame.collapsed .info-pop::after{left:auto;right:30px;margin-left:0}
