@@ -1194,7 +1194,7 @@ async function post(body,externalSignal){
  if(!body.deviceId){const d=getDeviceId();if(d)body={...body,deviceId:d}}
  if(action!=="access_check"&&action!=="status_check"){try{const token=localStorage.getItem(ACCESS_TOKEN_KEY);if(token)body={...body,accessToken:token}}catch(e){}}
  if(accountSession&&accountSession.token&&!body.sessionToken&&["auth_login","auth_signup","auth_admin_login","auth_scheme","status_check","access_check"].indexOf(action)===-1)body={...body,sessionToken:accountSession.token};
- const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),action==="chat"?150000:45000);
  const forwardAbort=()=>ctl.abort();
  if(externalSignal){if(externalSignal.aborted)ctl.abort();else externalSignal.addEventListener("abort",forwardAbort,{once:true})}
  try{

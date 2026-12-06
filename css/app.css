@@ -198,6 +198,9 @@ button,.chat{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 html,body{width:100%;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+:root[data-theme="dark"]{color-scheme:dark}
 body{overflow:hidden}
 .frame{min-width:0}
 .main{min-height:0;min-width:0;height:100%}
@@ -551,7 +554,7 @@ input,textarea,select,[contenteditable="true"],.field textarea,.access-form inpu
 .confirm-radios{border:0;margin:12px 0 0;padding:0;min-width:0;display:grid;gap:8px}.confirm-radios legend{padding:0;margin:0 0 6px}
 .radio-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #e2e2e2;border-radius:12px;background:#fafafa;cursor:pointer}.radio-row input{margin:3px 0 0;flex:none;accent-color:#2559c9;width:18px;height:18px}.radio-row span{display:grid;gap:2px;min-width:0}.radio-row strong{font-size:14.5px;font-weight:600;color:#222}.radio-row small{font-size:12.5px;line-height:1.4;color:#666}
 .radio-row:has(input:checked){border-color:#9db8f5;background:#f0f5ff}
-.wn-overlay{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:18px;background:rgba(20,28,44,.3);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}.wn-overlay[hidden]{display:none!important}
+.wn-overlay{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:18px;background:rgba(20,28,44,.36)}.wn-overlay[hidden]{display:none!important}
 .wn-card{box-sizing:border-box;width:min(440px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:22px;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.22)}
 .wn-card h2{margin:0 0 4px;font-size:22px;font-weight:600;color:#111}.wn-card h2 .beta-pill{font-size:10px;margin-left:8px;top:-2px}
 .wn-intro{margin:0;font-size:14.5px;color:#555}.wn-list{list-style:none;margin:14px 0 16px;padding:0;display:grid;gap:12px}.wn-list li.wn-item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;animation:wnItemIn .36s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*60ms + 120ms)}
@@ -1612,7 +1615,7 @@ html .radio-row input,html .check-row input{accent-color:var(--acc-ring)}
 .main{--fade-rgb:255,255,255}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .main{--fade-rgb:18,18,18}}
 :root[data-theme="dark"] .main{--fade-rgb:18,18,18}
-.main::after{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * var(--frame-pad));height:calc(var(--note-space) + 40px + var(--bottom-inset) + var(--frame-pad));pointer-events:none;z-index:1;background:linear-gradient(to bottom,rgba(var(--fade-rgb),0),rgba(var(--fade-rgb),.78) 45%,rgba(var(--fade-rgb),.92));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 55%);mask-image:linear-gradient(to bottom,transparent,#000 55%)}
+.main::after{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * var(--frame-pad));height:calc(var(--note-space) + 40px + var(--bottom-inset) + var(--frame-pad));pointer-events:none;z-index:1;background:linear-gradient(to bottom,rgba(var(--fade-rgb),0),rgba(var(--fade-rgb),.78) 45%,rgba(var(--fade-rgb),.92));-webkit-mask-image:linear-gradient(to bottom,transparent,#000 55%);mask-image:linear-gradient(to bottom,transparent,#000 55%)}
 
 .typing{white-space:pre-wrap}
 /* Mobile reply reveal: words sit hidden, then fade in from light grey to full ink */
@@ -1627,9 +1630,9 @@ html .radio-row input,html .check-row input{accent-color:var(--acc-ring)}
 :root[data-theme="dark"] #send{background:#3a3a3e;color:#f2f2f2}
 :root[data-theme="dark"] #send:hover:not(.blocked){background:#4a4a4f}
 
-body .mbar{background:linear-gradient(to bottom,#fff 0,#fff 50%,rgba(255,255,255,.7) 100%);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .mbar{background:linear-gradient(to bottom,#121212 0,#121212 50%,rgba(18,18,18,.7) 100%)}}
-:root[data-theme="dark"] body .mbar{background:linear-gradient(to bottom,#121212 0,#121212 50%,rgba(18,18,18,.7) 100%)}
+body .mbar{background:linear-gradient(to bottom,#fff 0,#fff 60%,rgba(255,255,255,.96) 100%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .mbar{background:linear-gradient(to bottom,#121212 0,#121212 60%,rgba(18,18,18,.96) 100%)}}
+:root[data-theme="dark"] body .mbar{background:linear-gradient(to bottom,#121212 0,#121212 60%,rgba(18,18,18,.96) 100%)}
 
 
 /* Bottom band: the blur and the busy glow reach the bottom of the screen.
