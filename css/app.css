@@ -17,7 +17,8 @@ svg{display:block}
 .gate-home{position:absolute;top:16px;left:16px;z-index:2;margin:0}
 .logo,.expand{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9cc0ff,#4a7df0);border:0;padding:0;cursor:pointer;flex:none;transition:transform .15s}
 .logo:hover,.expand:hover{transform:scale(1.07)}
-.expand{position:absolute;left:4px;top:2px;z-index:4;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s}
+.expand{position:absolute;left:4px;top:2px;z-index:4;opacity:0;pointer-events:none;transition:opacity .1s ease,transform .15s}
+@media (min-width:641px){.expand{position:fixed;left:33px;top:31px}}
 .list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:8px 6px 40px}
 .hint{color:var(--mute);font-size:13.5px;padding:4px 6px}
 .hint.warn{color:#7a4f00;background:#fff3d6;border-radius:10px;padding:8px 10px;margin-top:6px}
@@ -187,7 +188,7 @@ svg{display:block}
 .join{display:flex;gap:8px;margin-bottom:6px}.join input{flex:1;min-width:0;border:0;outline:0;background:var(--bub);border-radius:12px;padding:9px 12px;font:inherit;letter-spacing:.1em}
 .no-anim,.no-anim *{transition:none!important}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-@media (min-width:641px){.frame.collapsed .side{margin-left:calc(-1 * var(--sw) - 16px);opacity:0;visibility:hidden;transition:margin-left .32s cubic-bezier(.4,0,.2,1),opacity .2s ease,visibility 0s .32s}.frame.collapsed .expand{opacity:1;pointer-events:auto;transition:opacity .25s ease .15s}.frame.collapsed .scroll{padding-top:50px}}
+@media (min-width:641px){.frame.collapsed .side{margin-left:calc(-1 * var(--sw) - 16px);opacity:0;visibility:hidden;transition:margin-left .32s cubic-bezier(.4,0,.2,1),opacity .2s ease,visibility 0s .32s}.frame.collapsed .expand{opacity:1;pointer-events:auto;transition:opacity .22s ease .3s}.frame.collapsed .scroll{padding-top:50px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @supports (height:100svh){html,body{height:100svh}}
 button,.chat{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -205,7 +206,7 @@ body{overflow:hidden}
 .frame{min-width:0}
 .main{min-height:0;min-width:0;height:100%}
 .scroll{min-height:0;min-width:0}
-@media (min-width:641px){.main>.scroll{margin-right:-12px;padding-right:20px}}
+@media (min-width:641px){.main>.scroll{margin-right:0;padding-left:0;padding-right:0}}
 .input,.note{flex-shrink:0}
 /* Message bar glow lives on a layer behind the bar so it can fade in and out.
    Unfocused and idle: no glow. Focused: a very slight glow. Replying: the pulse. */
