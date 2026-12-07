@@ -224,7 +224,7 @@ function chartBlockHtml(raw,closed){
  const legend=c.type==="donut"?'<ul class="chart-legend">'+labels.map((l,i)=>'<li><span class="swatch" style="background:'+CHART_PALETTE[i%8]+'"></span>'+esc(l)+" — "+fmtN(series[0].values[i])+"</li>").join("")+"</ul>":(series.length>1?'<ul class="chart-legend">'+series.map((s,j)=>'<li><span class="swatch" style="background:'+CHART_PALETTE[j]+'"></span>'+esc(s.name)+"</li>").join("")+"</ul>":"");
  const head="<tr><th></th>"+series.map(s=>"<th>"+esc(s.name)+"</th>").join("")+"</tr>";
  const rows=labels.map((l,i)=>"<tr><th>"+esc(l)+"</th>"+series.map(s=>"<td>"+(isNaN(s.values[i])?"—":fmtN(s.values[i]))+"</td>").join("")+"</tr>").join("");
- return '<figure class="chart" role="group" aria-label="'+esc(title)+'"><figcaption>'+esc(title)+'</figcaption><div class="chart-actions"><button type="button" class="chart-act" data-act="copy" aria-label="Copy image" title="Copy image">'+I.copy+'</button></div>'+chartSvg(c.type,labels,series)+legend+'<div class="tbl-wrap"><table class="chart-data"><thead>'+head+"</thead><tbody>"+rows+"</tbody></table></div></figure>";
+ return '<figure class="chart" role="group" aria-label="'+escapeAttr(title)+'"><figcaption>'+esc(title)+'</figcaption><div class="chart-actions"><button type="button" class="chart-act" data-act="copy" aria-label="Copy image" title="Copy image">'+I.copy+'</button></div>'+chartSvg(c.type,labels,series)+legend+'<div class="tbl-wrap"><table class="chart-data"><thead>'+head+"</thead><tbody>"+rows+"</tbody></table></div></figure>";
 }
 // Draws a chart's SVG onto a white canvas at 2x and returns a PNG blob (title and legend included, legend wrapped to fit).
 function chartPng(fig){
@@ -1718,7 +1718,7 @@ function toastType(t){
 function toastBody(el,type,text,act,showBar,dur){
  el.className="toast-card "+type+(showBar?"":" sticky");
  el.dataset.text=text;
- el.innerHTML='<div class="toast-row"><span class="toast-ico">'+ic(TOAST_ICON[type],17,2.2)+'</span><span class="toast-msg"></span>'+(act?'<button type="button" class="toast-action" aria-label="'+act.label+'" title="'+act.label+'">'+ic(act.icon,16,2.2)+'</button>':'')+'</div>'+(showBar?'<span class="toast-bar" style="--dur:'+dur+'ms"></span>':'');
+ el.innerHTML='<div class="toast-row"><span class="toast-ico">'+ic(TOAST_ICON[type],17,2.2)+'</span><span class="toast-msg"></span>'+(act?'<button type="button" class="toast-action" aria-label="'+escapeAttr(act.label)+'" title="'+escapeAttr(act.label)+'">'+ic(act.icon,16,2.2)+'</button>':'')+'</div>'+(showBar?'<span class="toast-bar" style="--dur:'+dur+'ms"></span>':'');
  el.querySelector(".toast-msg").textContent=text;
  const u=el.querySelector(".toast-action");
  if(u)u.addEventListener("click",e=>{e.stopPropagation();runToastAction(el,act)});
