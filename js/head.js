@@ -12,6 +12,13 @@ if(!AI_ENABLED)document.documentElement.classList.add("ai-off");
  d.style.setProperty("--safe-top-fallback",(standalone?(notch?59:phone?20:0):0)+"px");
  d.style.setProperty("--safe-bottom-fallback",(notch?34:0)+"px")
 }catch(e){}})();
+// WHWai is not meant to be framed. If it is inside another page, try to break out, and hide the page if that is blocked.
+(function(){try{
+ if(window.top!==window.self){
+  try{window.top.location.href=window.self.location.href}catch(e){}
+  document.documentElement.style.display="none";
+ }
+}catch(e){}})();
 // Hawaii-only: if the browser's time zone is not Hawaii's, hide the app and show the support screen.
 // This is a light check only. The browser reports its own time zone, so it is not a security control.
 (function(){try{
