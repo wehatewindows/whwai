@@ -906,7 +906,9 @@ function hideEl(el,ms){
  }
  el._lt=setTimeout(()=>{el._lt=null;el.hidden=true;el.classList.remove("leaving");unsettle(el)},dur);
 }
-function showEl(el){if(!el)return;if(el._lt){clearTimeout(el._lt);el._lt=null}unsettle(el);el.classList.remove("leaving");el.hidden=false}
+function showEl(el){if(!el)return;if(el._lt){clearTimeout(el._lt);el._lt=null}unsettle(el);el.classList.remove("leaving");const wasHidden=el.hidden;el.hidden=false;
+/* Only a banner that really appears plays its entrance. Unfolding or refolding a stack on a phone does not replay it. */
+if(wasHidden&&el.classList.contains("school-notice")){el.classList.add("entering");clearTimeout(el._enT);el._enT=setTimeout(()=>el.classList.remove("entering"),340)}}
 function swapText(el,text){if(!el||el.textContent===text)return;el.textContent=text;el.classList.remove("swap");void el.offsetWidth;el.classList.add("swap")}
 function selectedModelId(){
  const c=C();const id=(c&&c.model)||S.model||"aries";
