@@ -1685,8 +1685,7 @@ function delChat(id){
 function side(open){
  const mobile=mob();
  $("side").classList.toggle("open",open);
- $("scrim").classList.toggle("show",open&&!mobile);
- const menuButton=$("mopen");
+  const menuButton=$("mopen");
  if(menuButton)menuButton.setAttribute("aria-expanded",String(open&&mobile));
  const logoButton=$("logo");
  if(mobile){logoButton.setAttribute("aria-label",open?"Close chats and settings":"Open chats and settings");logoButton.title=open?"Close chats and settings":"Open chats and settings";}
@@ -1843,8 +1842,7 @@ $("cgrp").onclick=()=>{const ids=mid?[mid]:[],anchor=menuAnchor;if(anchor)openPi
 $("cgen").onclick=()=>{const id=mid;closeMenu();retitle(id)};
 list.addEventListener("scroll",closeMenu);
 document.addEventListener("click",e=>{if(!$("cmenu").contains(e.target))closeMenu()});
-$("scrim").onclick=()=>side(false);
-window.addEventListener("resize",()=>{if(!mob()){$("side").classList.remove("open");$("scrim").classList.remove("show");$("mopen").setAttribute("aria-expanded","false")}});
+window.addEventListener("resize",()=>{if(!mob()){$("side").classList.remove("open");$("mopen").setAttribute("aria-expanded","false")}});
 /* Mobile: the model picker lives in the top bar, so it does not take up room in the message box. */
 {const mw=document.querySelector(".mwrap"),field=mw.parentNode,fieldNext=mw.nextSibling,mbarEl=document.querySelector(".mbar"),mqMobile=matchMedia("(max-width:640px)");
  const placeModel=()=>{if(mqMobile.matches){if(mw.parentNode!==mbarEl)mbarEl.appendChild(mw)}else if(mw.parentNode!==field){field.insertBefore(mw,fieldNext&&fieldNext.parentNode===field?fieldNext:null)}};
