@@ -4312,9 +4312,10 @@ async function openAccountHistory(targetId){
   adminFlagsData=null;adminFetch(true).catch(()=>{});
   toast("Removed from account history.");
  };
- const r=await post({action:"admin_account_history",accountId:targetId});
+ let r=null;
+ try{r=await post({action:"admin_account_history",accountId:targetId})}catch(e){r=null}
  if(currentSettingsView!=="admin-history"||!$("hist-body"))return;
- if(!r||!r.ok){$("hist-body").innerHTML='<p class="sm">'+esc((r&&r.message)||"Couldn't load this account's history.")+'</p>';return}
+ if(!r||!r.ok){$("hist-body").innerHTML='<p class="sm">'+esc((r&&r.message)||"Couldn't load this account's history. Check your connection and try again.")+'</p>';return}
  $("modal-title").textContent="History for "+r.username;
  renderAccountHistory(r);
 }
