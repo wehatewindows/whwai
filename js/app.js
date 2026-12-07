@@ -125,6 +125,8 @@ function safeState(value){
 }
 let S=null;
 try{S=safeState(JSON.parse(store.get()||"null"))}catch(e){S=safeState(null)}
+/* Each time WHWai opens it starts in a new conversation. Saved chats stay in the list. */
+S.cur=null;
 try{store.set(JSON.stringify(S))}catch(e){}
 let availableModels=[{id:"aries",name:"Aries",description:"Best for quick, straightforward reasoning and everyday questions."}];
 const clean=()=>({chats:S.chats.map(safeChat).filter(Boolean),dead:safeDead(S.dead),groups:safeGroups(S.groups)});
@@ -1810,6 +1812,25 @@ refreshSendState();
 setInterval(refreshSendState,60000);
 ta.addEventListener("input",()=>fit(true));ta.addEventListener("scroll",()=>syncComposerVisual(false));ta.addEventListener("select",()=>syncComposerVisual(false));ta.addEventListener("keyup",()=>syncComposerVisual(false));ta.addEventListener("pointerup",()=>syncComposerVisual(false));window.addEventListener("resize",()=>syncComposerVisual(false));fit();
 ta.addEventListener("keydown",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("rn"))return;if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+/* Typing with nothing selected: a printable key goes into the message box, as if it had been clicked. */
+const TYPE_BLOCKERS=[".modal:not([hidden])",".access-gate:not([hidden])",".school-lock:not([hidden])",".wn-overlay:not([hidden])",".app-confirm-overlay:not([hidden])"];
+function typingBlocked(){
+ if(ta.disabled||document.body.classList.contains("access-locked")||document.body.classList.contains("body-limit"))return true;
+ const frame=$("app-frame");if(frame&&frame.getAttribute("aria-hidden")==="true")return true;
+ return TYPE_BLOCKERS.some(sel=>document.querySelector(sel));
+}
+document.addEventListener("keydown",e=>{
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
+ const t=e.target;
+ if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+ if(e.key===" "&&t&&t.closest&&t.closest("button,a,summary,[role=button],[role=menuitem],[role=switch]"))return;
+ if(typingBlocked())return;
+ e.preventDefault();
+ ta.focus();
+ if(!document.execCommand("insertText",false,e.key)){
+  const a=ta.selectionStart,b=ta.selectionEnd;ta.setRangeText(e.key,a,b,"end");ta.dispatchEvent(new Event("input",{bubbles:true}));
+ }
+});
 $("new").onclick=newChat;
 if(searchInput){searchInput.addEventListener("input",debounceFn(()=>renderList(),350));searchInput.addEventListener("keydown",e=>{if(e.key==="Escape"&&searchInput.value){searchInput.value="";renderList();searchInput.blur()}})}
 if(searchClear)searchClear.onclick=()=>{searchInput.value="";renderList();searchInput.focus()};
@@ -2587,7 +2608,7 @@ async function syncAccountChatsNow(){if(selfDisabledInfo||!gatesPassed())return;
    const merged=mergeLocalAndRemote({chats:S.chats,dead:S.dead,cur:S.cur,groups:S.groups},{chats:result.chats,dead:result.dead,cur:result.cur,groups:result.groups});
    S.chats=merged.chats;S.dead=merged.dead;S.groups=merged.groups;
    const fallbackCur=(S.chats[0]&&S.chats[0].id)||null;
-   if(wasInitialSync)S.cur=merged.cur&&S.chats.some(c=>c.id===merged.cur)?merged.cur:fallbackCur;
+   if(wasInitialSync)S.cur=null;
    else S.cur=(localCur===null||S.chats.some(c=>c.id===localCur))?localCur:fallbackCur;
    store.set(JSON.stringify(persistedState()));
    const after=JSON.stringify({cur:S.cur,chats:S.chats.map(c=>[c.id,c.mu||c.u,c.t,c.p,c.model||"aries",c.g||""]),dead:S.dead,groups:S.groups.map(g=>[g.id,g.mu,g.name,g.del||0])});
