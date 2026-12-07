@@ -1044,7 +1044,8 @@ function renderChat(fresh){
  });
  {const last=c.m[c.m.length-1];if(c.sup&&last&&last.r==="a"&&!last.err&&!last.limit){const fadeIn=!!last._fade;delete last._fade;appendSupportCard(chatEl,c,fadeIn,c.id+"|"+last.at)}}
  if(c.ended){const note=document.createElement("p");note.className="sm chat-ended-note";note.setAttribute("role","status");note.textContent="This chat was ended and can't be continued. Start a new chat to keep talking.";chatEl.appendChild(note)}
- if(fresh){const ms=chatEl.querySelectorAll(".msg");ms[ms.length-1].classList.add("fresh")}
+ if(fresh){const ms=chatEl.querySelectorAll(".msg"),last=ms[ms.length-1];if(last){last.classList.add("fresh");/* Drop the class once its entrance is over, so later style changes (like collapsing the sidebar) do not play it again. */
+const done=()=>last.classList.remove("fresh");last.addEventListener("animationend",done,{once:true});setTimeout(done,1000)}}
  if(footFadeNext){footFadeNext=false;const fs=chatEl.querySelectorAll(".msg-foot");if(fs.length)fs[fs.length-1].classList.add("foot-in")}
  const newest=[...chatEl.querySelectorAll(".msg")].pop();[...chatEl.querySelectorAll(".chart-retry")].forEach(x=>{if(newest&&x.closest(".msg")===newest)x.onclick=regen;else x.remove()});
  if(switching)pinnedBottom=true;
