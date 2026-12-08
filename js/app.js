@@ -733,7 +733,8 @@ function highlightNodes(parent,text,query){
 // Account data counts as loading until the session is recognised and the first sync has finished.
 function accountLoading(){return gatesPassed()&&!!(accountSession&&accountSession.token&&(accountInitialSyncPending||(!accountReady&&!accountSyncFailed)))}
 // A loading placeholder fades out (and is removed) when real content replaces it.
-function retireLoading(el,host){el.classList.add("out");host.prepend(el);setTimeout(()=>el.remove(),230)}
+/* The placeholder is removed in the same frame the real content is drawn, so the two never show together. */
+function retireLoading(el){el.remove()}
 // Local and account chats are not drawn until the access and disabled screens are passed; skeletons stand in for them.
 function revealAppData(){if(!gatesPassed())return;listFadeNext=true;chatFadeNext=true;renderList();renderChat();renderSyncStatus()}
 var seenChatIds=null;
@@ -2700,11 +2701,12 @@ async function resumeAccountSession(){
  try{
   const result=await post({action:"account_me",sessionToken:accountSession.token});
   if(!result||!result.user)throw new Error("invalid_session");
-  accountSession.user=result.user;accountReady=true;applyModelList();
-  if(result.user.mustChange){renderRequiredPasswordChange();return}
+  /* The first sync is marked pending before the account counts as ready, so the chat skeleton never drops out in between. */
+  accountInitialSyncPending=true;accountSession.user=result.user;accountReady=true;applyModelList();
+  if(result.user.mustChange){accountInitialSyncPending=false;renderRequiredPasswordChange();return}
   if(result.warnings&&result.warnings.length)showWarnings(result.warnings);
   refreshSettingsPane();
-  accountInitialSyncPending=true;renderChat();
+  renderChat();
   await syncAccountChatsNow();
  }catch(e){
   if(e&&e.message==="accesslocked"){accountReady=true;accountInitialSyncPending=false;renderSyncStatus();return}

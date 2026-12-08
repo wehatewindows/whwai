@@ -1660,7 +1660,8 @@ body .mbar{background:linear-gradient(to bottom,#fff 0,#fff 60%,rgba(255,255,255
 }
 #list,#chat{position:relative}
 .loading-skel{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;pointer-events:none;animation:loadIn .28s cubic-bezier(.2,.7,.2,1) both}
-.list.list-in>*,.row.row-new{animation:listIn .34s cubic-bezier(.2,.7,.2,1) both}
+/* Skeletons keep their own entrance: this rule would restart it when list-in is removed, which flashes. */
+.list.list-in>:not(.loading-skel),.row.row-new{animation:listIn .34s cubic-bezier(.2,.7,.2,1) both}
 @keyframes listIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .loading-skel.loading-skel-chat{display:flex;align-items:center;justify-content:center}
 .loading-skel.out{animation:loadOut .22s ease forwards}
