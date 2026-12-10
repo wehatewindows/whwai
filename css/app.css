@@ -1851,3 +1851,8 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Short desktop windows: don't let the default frame minimum force page scrolling. */
+@media (min-width: 641px) and (max-height: 640px) {
+  .frame { min-height: 0; }
+}
