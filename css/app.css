@@ -1857,3 +1857,6 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
 @media (min-width: 641px) and (max-height: 640px) {
   .frame { min-height: 0; }
 }
+
+/* Align usage table labels with their numeric columns. */
+.usage-tok-head span:not(:first-child){text-align:right;line-height:1.15}
