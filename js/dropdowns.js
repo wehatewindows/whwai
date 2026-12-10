@@ -19,8 +19,25 @@ if(window.WHWAI_ON){
    open(){if(openApi&&openApi!==api)openApi.close();build();clearTimeout(menu._ct);menu.classList.remove("closing");menu._anchor=btn;document.body.appendChild(menu);menu.classList.add("portal");menu.hidden=false;place(menu);btn.setAttribute("aria-expanded","true");openApi=api},
    close(){if(menu.hidden||menu.classList.contains("closing"))return;btn.setAttribute("aria-expanded","false");if(openApi===api)openApi=null;menu.classList.add("closing");clearTimeout(menu._ct);menu._ct=setTimeout(()=>{menu.hidden=true;menu.classList.remove("closing","portal");menu.style.left=menu.style.top=menu.style.width="";wrap.appendChild(menu)},160)}};
   btn.onclick=()=>menu.hidden?api.open():api.close();
-  btn.onkeydown=e=>{if(e.key==="Escape"){api.close()}else if(e.key==="ArrowDown"&&menu.hidden){e.preventDefault();api.open();const f=menu.querySelector(".mi");if(f)f.focus()}};
-  menu.onkeydown=e=>{if(e.key==="Escape"){api.close();btn.focus()}};
+  btn.onkeydown=e=>{
+   if(e.key==="Escape"){api.close();return}
+   if((e.key==="ArrowDown"||e.key==="ArrowUp")&&menu.hidden){
+    e.preventDefault();api.open();
+    const options=[...menu.querySelectorAll(".mi:not(:disabled)")],selected=options.find(x=>x.getAttribute("aria-selected")==="true");
+    const target=selected||options[e.key==="ArrowUp"?options.length-1:0];if(target)target.focus()
+   }
+  };
+  menu.onkeydown=e=>{
+   const options=[...menu.querySelectorAll(".mi:not(:disabled)")];if(!options.length)return;
+   const index=options.indexOf(document.activeElement);
+   let next=-1;
+   if(e.key==="ArrowDown")next=(index+1+options.length)%options.length;
+   else if(e.key==="ArrowUp")next=(index-1+options.length)%options.length;
+   else if(e.key==="Home")next=0;
+   else if(e.key==="End")next=options.length-1;
+   else if(e.key==="Escape"){e.preventDefault();api.close();btn.focus();return}
+   if(next>=0){e.preventDefault();options[next].focus()}
+  };
   Object.defineProperty(sel,"value",{configurable:true,get(){return desc.get.call(this)},set(v){desc.set.call(this,v);label()}});
   sel.addEventListener("change",label);
   label();
