@@ -3579,6 +3579,7 @@ function adminSkeleton(tab){
 }
 // Desktop admin panel: the same two-pane layout as Settings (tabs on the left, content on the right). Phones keep the original layout.
 const ADMIN_ICONS={site:'globe',accounts:'users',flags:'flag',usage:'chart-column',audit:'list'};
+const ADMIN_PAGE_META={site:['Site controls','Manage access, sign-up, and site-wide settings.'],accounts:['Accounts','Review accounts, status, and account activity.'],flags:['Flags','Review flagged activity and browser restrictions.'],usage:['Usage','View request activity and usage totals.'],audit:['Audit log','Review administrative and account-security events.']};
 function renderAdminPanel(tab,query){
  if(isDeskSettings()&&!mbodyOuter.querySelector(":scope > .set-wrap.desk")){if(tab)adminTab=tab;if(query!=null)adminQuery=query;renderDeskSettings("admin:"+adminTab);return}
  currentSettingsView="admin";if(tab&&tab!==adminTab){adminFilterOpen=null;if(tab==="usage")adminUsageView="summary"}if(tab)adminTab=tab;if(query!=null)adminQuery=query;
@@ -3586,7 +3587,7 @@ function renderAdminPanel(tab,query){
  if(adminTab==="accounts")startAccountLive();else stopAccountLive();
  const inlineAdmin=mbody.classList.contains("set-pane");
  if(!inlineAdmin)$("modal-title").textContent="Admin panel";
- mbody.innerHTML=inlineAdmin?`<div id="admin-content" aria-live="polite"></div><div class="data-toolbar"><button type="button" class="pbtn" id="admin-refresh">Refresh</button></div>`:`<div class="admin-nav">${[["site","Site"],["accounts","Accounts"],["flags","Flags"],["usage","Usage"],["audit","Audit log"]].map(t=>`<button type="button" class="pbtn ${adminTab===t[0]?"active":""}" data-admin-tab="${t[0]}">${t[1]}</button>`).join("")}</div><div id="admin-content" aria-live="polite"></div><div class="data-toolbar"><button type="button" class="pbtn" id="admin-back">Back to Settings</button><button type="button" class="pbtn" id="admin-refresh">Refresh</button></div>`;
+ mbody.innerHTML=inlineAdmin?`<header class="admin-page-heading"><div><span>Administration</span><h2>${esc(ADMIN_PAGE_META[adminTab][0])}</h2><p>${esc(ADMIN_PAGE_META[adminTab][1])}</p></div></header><div id="admin-content" aria-live="polite"></div><div class="data-toolbar"><button type="button" class="pbtn" id="admin-refresh">Refresh</button></div>`:`<nav class="admin-nav" aria-label="Admin sections">${[["site","Site"],["accounts","Accounts"],["flags","Flags"],["usage","Usage"],["audit","Audit log"]].map(t=>`<button type="button" class="pbtn ${adminTab===t[0]?"active":""}" data-admin-tab="${t[0]}" aria-current="${adminTab===t[0]?"page":"false"}">${t[1]}</button>`).join("")}</nav><header class="admin-page-heading"><div><span>Administration</span><h2>${esc(ADMIN_PAGE_META[adminTab][0])}</h2><p>${esc(ADMIN_PAGE_META[adminTab][1])}</p></div></header><div id="admin-content" aria-live="polite"></div><div class="data-toolbar"><button type="button" class="pbtn" id="admin-back">Back to Settings</button><button type="button" class="pbtn" id="admin-refresh">Refresh</button></div>`;
  if(!inlineAdmin)mbody.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>renderAdminPanel(b.dataset.adminTab));
  $("admin-refresh").onclick=()=>refreshAdmin();syncAdminBack();
  if(adminData){paintAdminTab();if(Date.now()-adminDataAt>60000)refreshAdmin();return}
@@ -3767,7 +3768,8 @@ function paintFlagList(){
 }
 function paintAdminTab(){document.querySelectorAll("body > .admin-filter-menu").forEach(m=>m.remove());
  const box=$("admin-content");if(!box||!adminData)return;
- mbody.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===adminTab));
+ const meta=ADMIN_PAGE_META[adminTab]||ADMIN_PAGE_META.site,heading=mbody.querySelector(".admin-page-heading");if(heading){heading.querySelector("h2").textContent=meta[0];heading.querySelector("p").textContent=meta[1]}
+ mbody.querySelectorAll("[data-admin-tab]").forEach(b=>{const active=b.dataset.adminTab===adminTab;b.classList.toggle("active",active);b.setAttribute("aria-current",active?"page":"false")});
  if(adminTab==="site")paintAdminSite(box);else if(adminTab==="accounts")paintAdminAccounts(box);else if(adminTab==="usage")paintAdminUsage(box);else if(adminTab==="flags")paintAdminFlags(box);else paintAdminAudit(box);
  if(selfDisabledInfo&&(selfDisabledInfo.account||selfDisabledInfo.browser)){box.insertAdjacentHTML("afterbegin",selfDisabledBannerHtml());wireSelfBanner(box.querySelector(".self-disabled-banner"))}
  if(adminData.problems&&adminData.problems.length)box.insertAdjacentHTML("afterbegin",'<p class="access-error" role="status">Some admin data didn’t load: '+adminData.problems.map(p=>esc(p.part+" – "+p.error)).join("; ")+'</p>');
