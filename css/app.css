@@ -1865,8 +1865,15 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
   --admin-border: #e2e6ed;
   --admin-subtle: #697386;
 }
-:root[data-theme="dark"],
-:root:not([data-theme="light"]) {
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --admin-card: #202126;
+    --admin-card-hover: #272a31;
+    --admin-border: #373b45;
+    --admin-subtle: #a4a9b5;
+  }
+}
+:root[data-theme="dark"] {
   --admin-card: #202126;
   --admin-card-hover: #272a31;
   --admin-border: #373b45;
