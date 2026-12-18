@@ -1860,3 +1860,14 @@ html:not(.keyboard-nav) .access-form .code-boxes.has-err .code-box,html:not(.key
 
 /* Align usage table labels with their numeric columns. */
 .usage-tok-head span:not(:first-child){text-align:right;line-height:1.15}
+/* Support pins and data export */
+.support-entry{margin:2px 0 10px;font-size:13px}
+.link-action{background:none;border:0;padding:0;font:inherit;font-size:13px;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.support-host{display:grid;gap:2px}
+.support-block{display:grid;gap:6px;padding:10px 0;border-top:1px solid rgba(127,127,127,.25)}
+.support-block:first-child{border-top:0}
+.support-block strong{font-size:13px}
+.support-block .data-toolbar{margin-top:4px}
+.support-pin{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px;padding:6px 0 8px}
+.support-pin strong{font-size:15px;letter-spacing:.06em}
+.support-pin small{flex-basis:100%;font-size:11.5px;opacity:.7}
