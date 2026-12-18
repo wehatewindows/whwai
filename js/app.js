@@ -1332,7 +1332,6 @@ function showAccountDisabled(message,info){
  document.body.classList.add("access-locked");(showEl(accessGate),setTimeout(updateSchoolLock,0));$("app-frame").setAttribute("aria-hidden","true");accessCard.classList.add("disabled-mode");swapText(accessTitle,"Your account has been disabled");accessForm.hidden=true;accessError.hidden=true;accessError.textContent="";$("access-admin-open").hidden=!(info&&info.isAdmin);$("access-admin-form").hidden=true;
  const wn=$("wn");if(wn)wn.hidden=true;
  renderGateReason(message,info);
- renderGateSupport_();
  
  resetScroll();
  const canDownload=!!(info&&info.canDownload),dl=$("gate-download"),st=$("gate-status");
@@ -2709,8 +2708,6 @@ async function resumeAccountSession(){
   refreshSettingsPane();
   renderChat();
   await syncAccountChatsNow();
-  if(exportReadyTimer===null)exportReadyTimer=setInterval(maybeShowExportReady_,5*60*1000);
-  maybeShowExportReady_();
  }catch(e){
   if(e&&e.message==="accesslocked"){accountReady=true;accountInitialSyncPending=false;renderSyncStatus();return}
   if(e&&e.message==="invalid_session"){
@@ -3451,113 +3448,11 @@ function refreshSettingsPane(){
  if(currentSettingsView==="account")renderAccount();else if(currentSettingsView==="settings")renderSettings();else return;
  animateMenuContent();
 }
-// ---- Support pins and data export ----
-function supportToken_(){return (accountSession&&accountSession.token)||disabledSessionToken||""}
-function supportErrorText_(e){return e&&e.payload&&e.payload.message||"That didn't work. Try again."}
-function downloadJsonFile_(name,obj){
- const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download=name||"whwai-data.json";a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
-}
-// The account's own download. The browser adds its settings, because the server does not hold them.
-async function downloadAccountExport_(exportId,token){
- const r=await post({action:"export_download",sessionToken:token,exportId:exportId});
- if(!r||!r.ok||!r.export)throw new Error("export_failed");
- downloadJsonFile_(r.fileName,Object.assign({},r.export,{settings:exportSettings()}));
-}
-// Shared by Settings and the disabled-account screen. Shows a new pin once, with a copy button.
-async function paintSupportSection_(host,token,shown,notice){
- if(!host)return;
- const say=t=>{const el=host.querySelector("[data-sup-msg]");if(el)el.textContent=t||""};
- let st;
- try{st=await post({action:"support_pin_status",sessionToken:token})}
- catch(e){host.innerHTML='<p class="sup-msg" role="status">Couldn\'t load support options. Check your connection and try again.</p>';return}
- const sup=st.support,full=st.full,ex=st.pendingExport;
- const first=!host.dataset.painted;host.dataset.painted="1";host.classList.toggle("quiet",!first);
- const chip=(on,label)=>'<span class="sup-chip'+(on?' on':'')+'">'+label+'</span>';
- const grouped=p=>String(p).slice(0,4)+' '+String(p).slice(4);
- const reveal=shown?'<div class="sup-reveal"><div class="sup-reveal-top"><span>'+esc(shown.label)+'</span><span>Expires '+esc(adminDate(shown.expiresAt))+'</span></div><div class="sup-code"><code data-sup-pin>'+esc(grouped(shown.pin))+'</code><button type="button" class="pbtn sup-copy" data-sup-copy>Copy</button></div><p class="sup-hint">Copy it now. It won\'t be shown again.</p></div>':"";
- host.innerHTML=
-  '<div class="sup-head"><h3>Support Pins</h3><p>Let WHWai support help with your account. Pins expire on their own, and you can revoke them at any time.</p></div>'+
-  reveal+
-  '<div class="sup-card" style="--i:0"><div class="sup-card-top"><div><strong>Support pin</strong><p>Lets support see limited account details, like your username, dates and counts. Support cannot see your chats with this pin.</p></div>'+chip(!!sup,sup?"Active":"Off")+'</div>'+
-  (sup?'<p class="sup-meta">Expires '+esc(adminDate(sup.expiresAt))+'. A new pin ends this one and any full data pin.</p><div class="sup-actions"><button type="button" class="pbtn" data-sup-create="support">Create new pin</button><button type="button" class="pbtn danger" data-sup-revoke="support">Revoke</button></div>':'<div class="sup-actions"><button type="button" class="pbtn" data-sup-create="support">Create support pin</button></div>')+'</div>'+
-  '<div class="sup-card'+(sup?'':' locked')+'" style="--i:1"><div class="sup-card-top"><div><strong>Full data pin</strong><p>Lets support download all of your account data, including chats. Needs an active support pin and lasts 6 hours.</p></div>'+chip(!!full,full?"Active":"Off")+'</div>'+
-  (full?'<p class="sup-meta">Expires '+esc(adminDate(full.expiresAt))+'.</p><div class="sup-actions"><button type="button" class="pbtn danger" data-sup-revoke="full">Revoke</button></div>':sup?'<div class="sup-actions"><button type="button" class="pbtn" data-sup-create="full">Create full data pin</button></div>':'<p class="sup-meta">Create a support pin first.</p>')+'</div>'+
-  '<div class="sup-card" style="--i:2"><div class="sup-card-top"><div><strong>Your data export</strong><p>'+(ex?'A copy of your data is ready. It stays available until '+esc(adminDate(ex.expiresAt))+'.':'When support sends you a copy of your data, it appears here to download.')+'</p></div>'+chip(!!ex,ex?"Ready":"None")+'</div>'+
-  (ex?'<div class="sup-actions"><button type="button" class="pbtn" data-sup-export="'+escapeAttr(ex.id)+'">Download my data</button></div>':'')+'</div>'+
-  '<p class="sup-msg" data-sup-msg role="status">'+esc(notice||"")+'</p>';
- host.querySelectorAll("[data-sup-create]").forEach(b=>b.onclick=async()=>{
-  const kind=b.dataset.supCreate;b.disabled=true;
-  try{const r=await post({action:kind==="full"?"full_pin_create":"support_pin_create",sessionToken:token});await paintSupportSection_(host,token,{label:kind==="full"?"Full data pin created.":"Support pin created.",pin:r.pin,expiresAt:r.expiresAt},"")}
-  catch(e){b.disabled=false;say(supportErrorText_(e))}
- });
- host.querySelectorAll("[data-sup-revoke]").forEach(b=>b.onclick=async()=>{
-  const kind=b.dataset.supRevoke;b.disabled=true;
-  try{await post({action:"support_pin_revoke",sessionToken:token,kind:kind});await paintSupportSection_(host,token,null,kind==="full"?"Full data pin revoked.":"Support pin revoked. Any full data pin ended too.")}
-  catch(e){b.disabled=false;say(supportErrorText_(e))}
- });
- host.querySelectorAll("[data-sup-export]").forEach(b=>b.onclick=async()=>{
-  b.disabled=true;
-  try{await downloadAccountExport_(b.dataset.supExport,token);await paintSupportSection_(host,token,null,"Your download has started. Keep the file somewhere private.")}
-  catch(e){b.disabled=false;say(supportErrorText_(e))}
- });
- const cp=host.querySelector("[data-sup-copy]");
- if(cp)cp.onclick=async()=>{const ok=await copyText_(shown.pin);if(ok){cp.textContent="Copied";cp.classList.remove("done");void cp.offsetWidth;cp.classList.add("done");say("")}else say("Couldn't copy. Select the pin and copy it manually.")};
-}
-function renderSupportView(){
- currentSettingsView="support";$("modal-title").textContent="Support Pins";
- mbody.innerHTML='<div class="support-host"></div><div class="data-toolbar"><button type="button" class="pbtn" id="support-back">Back to account</button></div>';
- $("support-back").onclick=renderAccount;
- paintSupportSection_(mbody.querySelector(".support-host"),supportToken_(),null,"");
-}
-// Disabled-account screen: the same controls, under the existing gate text.
-function renderGateSupport_(){
- const body=$("gate-body"),token=supportToken_();if(!body||!token)return;
- let host=$("gate-support");if(!host){host=document.createElement("section");host.id="gate-support";host.className="gate-box support-host";body.appendChild(host)}
- body.hidden=false;paintSupportSection_(host,token,null,"");
-}
 // Admin account details: profile, support controls, actions. The support pin shows limited details only; chats stay hidden.
 function accountDetailsHeadHtml(a){
  const joined=a.createdAt?new Date(a.createdAt).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"";
  const seen=a.lastLoginAt?"Last sign-in "+adminDate(a.lastLoginAt):"Never signed in";
  return '<div class="acct-profile"><span class="acct-profile-av" style="background:'+escapeAttr(a.profileColor||"#3f6ce0")+'" aria-hidden="true">'+esc(String(a.username||"?").charAt(0).toUpperCase())+'</span><div class="acct-profile-txt"><strong>'+esc(a.username)+'</strong><span>'+esc(a.role)+' · '+esc(a.status)+(joined?' · Joined '+esc(joined):'')+'</span><span>'+esc(seen)+'</span></div></div>';
-}
-function supportControlsHtml(){
- const pinField=(id,label)=>'<label for="'+id+'">'+label+'</label><input id="'+id+'" type="text" inputmode="numeric" maxlength="8" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" required>';
- return '<div class="acct-card"><strong>Support pin</strong><p class="sm">Shows limited details only. Chats stay hidden. Sending the export puts a copy in the account for 7 days.</p>'+
-  '<form id="adm-sup-form" class="account-form" autocomplete="off">'+pinField("adm-sup-pin","Support pin")+'<div class="data-toolbar"><button type="button" class="pbtn" id="adm-sup-view">View details</button><button type="button" class="pbtn" id="adm-sup-send">Send export to account</button></div></form><div id="adm-sup-result"></div></div>'+
-  '<div class="acct-card"><strong>Full data pin</strong><p class="sm">Downloads everything for this account, including chats. Needs an active support pin first.</p><form id="adm-full-form" class="account-form" autocomplete="off">'+pinField("adm-full-pin","Full data pin")+'<div class="data-toolbar"><button type="submit" class="pbtn" id="adm-full-download">Download full export</button></div></form></div>'+
-  '<p class="sm" id="adm-sup-msg" role="status"></p>';
-}
-function wireSupportControls(targetId){
- const say=t=>{$("adm-sup-msg").textContent=t||""};
- const fail=e=>say(supportErrorText_(e));
- const pinOf=id=>String($(id).value||"").trim();
- $("adm-sup-view").onclick=async()=>{
-  try{
-   const r=await post({action:"admin_support_view",accountId:targetId,pin:pinOf("adm-sup-pin")}),v=r.view;
-   $("adm-sup-result").innerHTML='<p class="sm">Status: '+esc(v.status)+' · Joined '+esc(adminDate(v.createdAt))+' · Last sign-in '+esc(adminDate(v.lastLoginAt))+'</p><p class="sm">Chats: '+esc(String(v.chatCount))+' · Browsers: '+esc(String(v.deviceCount))+' · Open reports: '+esc(String(v.openFlagCount))+'</p><p class="sm">Pin expires '+esc(adminDate(v.pinExpiresAt))+'.</p>';
-   say("Showing limited details. Chats are not shown.");
-  }catch(e){fail(e)}
- };
- $("adm-sup-send").onclick=async()=>{
-  try{const r=await post({action:"admin_support_send",accountId:targetId,pin:pinOf("adm-sup-pin")});say("Export sent. The account can download it until "+adminDate(r.expiresAt)+".")}catch(e){fail(e)}
- };
- $("adm-full-form").onsubmit=async e=>{
-  e.preventDefault();
-  try{const r=await post({action:"admin_full_download",accountId:targetId,pin:pinOf("adm-full-pin")});downloadJsonFile_(r.fileName,r.export);say("Full export downloaded.")}catch(err){fail(err)}
- };
-}
-// Ready splash: shown when a sent export is waiting, until it is downloaded or expires.
-let exportReadyTimer=null;
-async function maybeShowExportReady_(){
- const token=accountSession&&accountSession.token;
- if(!token||!gatesPassed()||!modal.hidden||accountDisabledGate)return;
- let r;try{r=await post({action:"export_status",sessionToken:token})}catch(e){return}
- const ex=r&&r.export;if(!ex)return;
- const accepted=await appConfirm({standalone:true,title:"Your data is ready",message:"A copy of your WHWai data is ready to download. It stays available until "+adminDate(ex.expiresAt)+", or until you download it.",confirmLabel:"Download",danger:false,icon:"download"});
- if(!accepted)return;
- try{await downloadAccountExport_(ex.id,token)}catch(e){toast("Couldn't download your data. Try again from Settings.")}
 }
 // Import: an account export keeps only chats and groups. Account identity data is never applied.
 function fromAccountExport(data){
@@ -3577,8 +3472,8 @@ function renderAccount(){
  mbody.innerHTML=`<p class="acct-who"><strong>${esc(u.username)}</strong>${u.role==="admin"?" · Administrator":""}</p><p class="sm">Chats sync when you make changes and when you return. One account works on many browsers.</p><p class="sm" id="account-sync-status" role="status">${accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically."}</p>
   ${profileColorHtml()}
   <div class="data-tools-list"><button class="data-tool" id="change-password-open" type="button"><span class="tool-icon">${ic('lock',19,1.8)}</span><span class="tool-copy"><strong>Change password</strong><small>Use a new password from now on.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool" id="signout-everywhere" type="button"><span class="tool-icon">${ic('log-in',19,1.8)}</span><span class="tool-copy"><strong>Sign out everywhere</strong><small>End every session for this account and clear this browser’s cache.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool danger" id="delete-account-open" type="button"><span class="tool-icon">${ic('trash-2',19,1.8)}</span><span class="tool-copy"><strong>Delete account</strong><small>Permanently delete this account and its chats.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button></div>
-  <p class="sm" id="s-msg" role="status">${esc(smsg)}</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div><p class="support-entry"><button type="button" class="link-action" id="support-open">Support Pins</button></p>`;
- $("support-open").onclick=renderSupportView;$("change-password-open").onclick=()=>renderPasswordChange(false);wireProfileColors();$("signout-everywhere").onclick=performSignoutEverywhere;$("delete-account-open").onclick=renderDeleteAccountConfirm;$("account-back").onclick=renderSettings;$("signout-current").onclick=performSignoutCurrent;
+  <p class="sm" id="s-msg" role="status">${esc(smsg)}</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div>`;
+$("change-password-open").onclick=()=>renderPasswordChange(false);wireProfileColors();$("signout-everywhere").onclick=performSignoutEverywhere;$("delete-account-open").onclick=renderDeleteAccountConfirm;$("account-back").onclick=renderSettings;$("signout-current").onclick=performSignoutCurrent;
 }
 function updateAccountSyncStatus(custom){const el=$("account-sync-status");if(el)el.textContent=custom||(accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically.")}
 function renderRequiredPasswordChange(){renderPasswordChange(true)}
@@ -4105,7 +4000,7 @@ function paintAccountList(){
  [...target.querySelectorAll("article.admin-account")].forEach((el,i)=>{if(list[i]&&isOtherAdminRow(list[i]))el.insertAdjacentHTML("beforeend",'<p class="sm acct-lock">Only this admin can change this account.</p>')});
 }
 function acctMoreHtml(a){const other=isOtherAdminRow(a);return '<button type="button" class="acct-more" aria-haspopup="menu" aria-expanded="false" aria-label="Account options for '+escapeAttr(a.username)+'" title="'+(other?"Only this admin can change this account":"Account options")+'"'+(other?' disabled':'')+'>'+ic(DOTS,18)+'</button>'}
-const ACCT_ICONS={support:'shield',warn:'triangle-alert',history:'clock',disable_browser:'monitor-x',edit_browser_reason:'monitor',enable_browser:'monitor-check',flag:'flag',disable:'ban',enable:'circle-check',edit_reason:PEN,reset_password:'key-round',force_signout:'log-out',promote:'shield-plus',demote:'shield-minus',delete:TRASH};
+const ACCT_ICONS={warn:'triangle-alert',history:'clock',disable_browser:'monitor-x',edit_browser_reason:'monitor',enable_browser:'monitor-check',flag:'flag',disable:'ban',enable:'circle-check',edit_reason:PEN,reset_password:'key-round',force_signout:'log-out',promote:'shield-plus',demote:'shield-minus',delete:TRASH};
 function accountActionItems(a){
  const self=!!(accountSession&&accountSession.user&&a.username===accountSession.user.username);
  const selfOff=' disabled title="Not available on your own admin account"';
@@ -4433,12 +4328,10 @@ async function openAccountHistory(targetId){
  if(!a){renderAdminPanel("accounts");return}
  mbody.innerHTML='<div class="data-toolbar"><button type="button" class="pbtn" id="hist-back">Back to accounts</button></div><h3>Account details</h3>'+
   accountDetailsHeadHtml(a)+
-  '<h3>Data controls</h3>'+supportControlsHtml()+
   '<h3>Account actions</h3>'+(isOtherAdminRow(a)?'<p class="sm acct-lock">Only this admin can change this account.</p>':'')+
   '<div class="acct-actions">'+accountActionsHtml(a)+'</div>'+
   '<h3>History</h3><div id="hist-body"><p class="sm">Loading…</p></div>';
  $("hist-back").onclick=()=>renderAdminPanel("accounts");
- wireSupportControls(targetId);
  mbody.querySelectorAll("[data-account-action]").forEach(b=>b.onclick=()=>{if(!b.disabled)runAdminAccountAction(b.dataset.accountAction,b.dataset.targetId)});
  $("hist-body").onclick=async e=>{
   const b=e.target.closest(".hist-del");if(!b||b.disabled)return;
@@ -4466,7 +4359,6 @@ async function openAccountHistory(targetId){
 async function runAdminAccountAction(action,targetId){
  if(action==="warn")return runWarnAccount(targetId);
  if(action==="history")return openAccountHistory(targetId);
- if(action==="support")return openAccountHistory(targetId);
  if(action==="disable"||action==="edit_reason")return runDisableAction(action,targetId);
  if(action==="disable_browser"||action==="edit_browser_reason")return runBrowserAction(action,targetId);
  if(action==="flag")return runFlagAccount(targetId);
