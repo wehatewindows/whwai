@@ -3229,7 +3229,6 @@ function deskAccount(){
  const signed=!!(accountSession&&accountSession.token&&accountSession.user);
  if(signed){
   renderAccount();
-  mbody.insertAdjacentHTML("afterbegin",accountSummaryHtml(accountSession.user));
   deskSetTitle("Account");
   if(stimOn){mbody.insertAdjacentHTML("beforeend",stimSettingsHtml());bindStimControls()}
   return;
@@ -3477,7 +3476,7 @@ async function paintSupportSection_(host,token,shown,notice){
  const grouped=p=>String(p).slice(0,4)+' '+String(p).slice(4);
  const reveal=shown?'<div class="sup-reveal"><div class="sup-reveal-top"><span>'+esc(shown.label)+'</span><span>Expires '+esc(adminDate(shown.expiresAt))+'</span></div><div class="sup-code"><code data-sup-pin>'+esc(grouped(shown.pin))+'</code><button type="button" class="pbtn sup-copy" data-sup-copy>Copy</button></div><p class="sup-hint">Copy it now. It won\'t be shown again.</p></div>':"";
  host.innerHTML=
-  '<div class="sup-head"><span class="sup-mark">'+ic('shield',18,1.8)+'</span><div><strong>Support Pins</strong><p>Let WHWai support help with your account. Pins expire on their own, and you can revoke them at any time.</p></div></div>'+
+  '<div class="sup-head"><h3>Support Pins</h3><p>Let WHWai support help with your account. Pins expire on their own, and you can revoke them at any time.</p></div>'+
   reveal+
   '<div class="sup-card" style="--i:0"><div class="sup-card-top"><div><strong>Support pin</strong><p>Lets support see limited account details, like your username, dates and counts. Support cannot see your chats with this pin.</p></div>'+chip(!!sup,sup?"Active":"Off")+'</div>'+
   (sup?'<p class="sup-meta">Expires '+esc(adminDate(sup.expiresAt))+'. A new pin ends this one and any full data pin.</p><div class="sup-actions"><button type="button" class="pbtn" data-sup-create="support">Create new pin</button><button type="button" class="pbtn danger" data-sup-revoke="support">Revoke</button></div>':'<div class="sup-actions"><button type="button" class="pbtn" data-sup-create="support">Create support pin</button></div>')+'</div>'+
@@ -3572,11 +3571,33 @@ function renderAccount(){
   $("account-back").onclick=renderSettings;return;
  }
  const u=accountSession.user;
- mbody.innerHTML=`<p class="acct-who"><strong>${esc(u.username)}</strong>${u.role==="admin"?" · Administrator":""}</p><p class="sm">Chats sync when you make changes and when you return. One account works on many browsers.</p><p class="sm" id="account-sync-status" role="status">${accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically."}</p>
-  ${profileColorHtml()}
-  <div class="data-tools-list"><button class="data-tool" id="change-password-open" type="button"><span class="tool-icon">${ic('lock',19,1.8)}</span><span class="tool-copy"><strong>Change password</strong><small>Use a new password from now on.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool" id="signout-everywhere" type="button"><span class="tool-icon">${ic('log-in',19,1.8)}</span><span class="tool-copy"><strong>Sign out everywhere</strong><small>End every session for this account and clear this browser’s cache.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool danger" id="delete-account-open" type="button"><span class="tool-icon">${ic('trash-2',19,1.8)}</span><span class="tool-copy"><strong>Delete account</strong><small>Permanently delete this account and its chats.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button></div>
-  <p class="sm" id="s-msg" role="status">${esc(smsg)}</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div><p class="support-entry"><button type="button" class="link-action" id="support-open">Support Pins</button></p>`;
- $("support-open").onclick=renderSupportView;$("change-password-open").onclick=()=>renderPasswordChange(false);wireProfileColors();$("signout-everywhere").onclick=performSignoutEverywhere;$("delete-account-open").onclick=renderDeleteAccountConfirm;$("account-back").onclick=renderSettings;$("signout-current").onclick=performSignoutCurrent;
+ const joined=u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"";
+ const syncText=accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically.";
+ const row=(id,icon,title,desc,danger)=>'<button class="data-tool'+(danger?' danger':'')+'" id="'+id+'" type="button"><span class="tool-icon">'+ic(icon,19,1.8)+'</span><span class="tool-copy"><strong>'+title+'</strong><small>'+desc+'</small></span><span class="tool-arrow">'+ic('chevron-right',16)+'</span></button>';
+ mbody.innerHTML=
+  '<div class="acct-profile">'+profileColorHtml()+'<div class="acct-profile-txt"><strong>'+esc(u.username)+'</strong><span>'+(u.role==="admin"?"Administrator":"Member")+(joined?" · Joined "+esc(joined):"")+'</span><span id="account-sync-status" role="status">'+esc(syncText)+'</span></div></div>'+
+  '<h3>Data controls</h3><div class="data-tools-list">'+
+   row("account-download-chats","download","Download chats","Save a ZIP backup of chats, groups and settings.")+
+   row("account-manage-data","notebook-text","Manage your data","Import chats or delete the data on this device.")+
+  '</div>'+
+  '<h3>Security</h3><div class="data-tools-list">'+
+   row("change-password-open","lock","Change password","Use a new password from now on.")+
+   row("signout-everywhere","log-in","Sign out everywhere","End every session for this account and clear this browser’s cache.")+
+  '</div>'+
+  '<h3>Danger zone</h3><div class="data-tools-list">'+
+   row("delete-account-open","trash-2","Delete account","Permanently delete this account and its chats.",true)+
+  '</div>'+
+  '<p class="sm" id="s-msg" role="status">'+esc(smsg)+'</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div>'+
+  '<p class="support-entry"><button type="button" class="link-action" id="support-open">Support Pins</button></p>';
+ $("support-open").onclick=renderSupportView;
+ $("account-download-chats").onclick=renderExportInfo;
+ $("account-manage-data").onclick=renderDataManagement;
+ $("change-password-open").onclick=()=>renderPasswordChange(false);
+ wireProfileColors();
+ $("signout-everywhere").onclick=performSignoutEverywhere;
+ $("delete-account-open").onclick=renderDeleteAccountConfirm;
+ $("account-back").onclick=renderSettings;
+ $("signout-current").onclick=performSignoutCurrent;
 }
 function updateAccountSyncStatus(custom){const el=$("account-sync-status");if(el)el.textContent=custom||(accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically.")}
 function renderRequiredPasswordChange(){renderPasswordChange(true)}
