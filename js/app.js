@@ -3229,6 +3229,7 @@ function deskAccount(){
  const signed=!!(accountSession&&accountSession.token&&accountSession.user);
  if(signed){
   renderAccount();
+  mbody.insertAdjacentHTML("afterbegin",accountSummaryHtml(accountSession.user));
   deskSetTitle("Account");
   if(stimOn){mbody.insertAdjacentHTML("beforeend",stimSettingsHtml());bindStimControls()}
   return;
@@ -3515,25 +3516,27 @@ function renderGateSupport_(){
  let host=$("gate-support");if(!host){host=document.createElement("section");host.id="gate-support";host.className="gate-box support-host";body.appendChild(host)}
  body.hidden=false;paintSupportSection_(host,token,null,"");
 }
-// Admin: limited view or full export with the support pin. The admin never sees chats through this panel.
-function renderAdminSupport_(targetId){
- const acct=((adminData&&adminData.accounts)||[]).find(a=>a.id===targetId);
- if(!acct)return;
- currentSettingsView="admin-support";$("modal-title").textContent="Support access";
- mbody.innerHTML='<p><strong>'+esc(acct.username)+'</strong></p>'+
-  '<p class="sm">Enter the support pin the account shows. You will see limited details only. Chats stay hidden.</p>'+
-  '<form id="adm-sup-form" class="account-form" autocomplete="off"><label for="adm-sup-pin">Support pin</label><input id="adm-sup-pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" required><div class="data-toolbar"><button type="button" class="pbtn" id="adm-sup-view">View details</button><button type="button" class="pbtn" id="adm-sup-send">Send export to account</button></div></form>'+
-  '<div id="adm-sup-result"></div>'+
-  '<form id="adm-full-form" class="account-form" autocomplete="off"><label for="adm-full-pin">Full data pin</label><input id="adm-full-pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" required><div class="data-toolbar"><button type="submit" class="pbtn" id="adm-full-download">Download full export</button></div></form>'+
-  '<p class="sm" id="adm-sup-msg" role="status"></p><div class="data-toolbar"><button type="button" class="pbtn" id="adm-sup-back">Back to accounts</button></div>';
+// Admin account details: profile, support controls, actions. The support pin shows limited details only; chats stay hidden.
+function accountDetailsHeadHtml(a){
+ const joined=a.createdAt?new Date(a.createdAt).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"";
+ const seen=a.lastLoginAt?"Last sign-in "+adminDate(a.lastLoginAt):"Never signed in";
+ return '<div class="acct-profile"><span class="acct-profile-av" style="background:'+escapeAttr(a.profileColor||"#3f6ce0")+'" aria-hidden="true">'+esc(String(a.username||"?").charAt(0).toUpperCase())+'</span><div class="acct-profile-txt"><strong>'+esc(a.username)+'</strong><span>'+esc(a.role)+' · '+esc(a.status)+(joined?' · Joined '+esc(joined):'')+'</span><span>'+esc(seen)+'</span></div></div>';
+}
+function supportControlsHtml(){
+ const pinField=(id,label)=>'<label for="'+id+'">'+label+'</label><input id="'+id+'" type="text" inputmode="numeric" maxlength="8" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" required>';
+ return '<div class="acct-card"><strong>Support pin</strong><p class="sm">Shows limited details only. Chats stay hidden. Sending the export puts a copy in the account for 7 days.</p>'+
+  '<form id="adm-sup-form" class="account-form" autocomplete="off">'+pinField("adm-sup-pin","Support pin")+'<div class="data-toolbar"><button type="button" class="pbtn" id="adm-sup-view">View details</button><button type="button" class="pbtn" id="adm-sup-send">Send export to account</button></div></form><div id="adm-sup-result"></div></div>'+
+  '<div class="acct-card"><strong>Full data pin</strong><p class="sm">Downloads everything for this account, including chats. Needs an active support pin first.</p><form id="adm-full-form" class="account-form" autocomplete="off">'+pinField("adm-full-pin","Full data pin")+'<div class="data-toolbar"><button type="submit" class="pbtn" id="adm-full-download">Download full export</button></div></form></div>'+
+  '<p class="sm" id="adm-sup-msg" role="status"></p>';
+}
+function wireSupportControls(targetId){
  const say=t=>{$("adm-sup-msg").textContent=t||""};
  const fail=e=>say(supportErrorText_(e));
  const pinOf=id=>String($(id).value||"").trim();
- $("adm-sup-back").onclick=()=>renderAdminPanel("accounts");
  $("adm-sup-view").onclick=async()=>{
   try{
    const r=await post({action:"admin_support_view",accountId:targetId,pin:pinOf("adm-sup-pin")}),v=r.view;
-   $("adm-sup-result").innerHTML='<div class="support-block"><p class="sm">Status: '+esc(v.status)+' · Joined '+esc(adminDate(v.createdAt))+' · Last sign-in '+esc(adminDate(v.lastLoginAt))+'</p><p class="sm">Chats: '+esc(String(v.chatCount))+' · Browsers: '+esc(String(v.deviceCount))+' · Open reports: '+esc(String(v.openFlagCount))+'</p><p class="sm">Pin expires '+esc(adminDate(v.pinExpiresAt))+'.</p></div>';
+   $("adm-sup-result").innerHTML='<p class="sm">Status: '+esc(v.status)+' · Joined '+esc(adminDate(v.createdAt))+' · Last sign-in '+esc(adminDate(v.lastLoginAt))+'</p><p class="sm">Chats: '+esc(String(v.chatCount))+' · Browsers: '+esc(String(v.deviceCount))+' · Open reports: '+esc(String(v.openFlagCount))+'</p><p class="sm">Pin expires '+esc(adminDate(v.pinExpiresAt))+'.</p>';
    say("Showing limited details. Chats are not shown.");
   }catch(e){fail(e)}
  };
@@ -3571,33 +3574,11 @@ function renderAccount(){
   $("account-back").onclick=renderSettings;return;
  }
  const u=accountSession.user;
- const joined=u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"";
- const syncText=accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically.";
- const row=(id,icon,title,desc,danger)=>'<button class="data-tool'+(danger?' danger':'')+'" id="'+id+'" type="button"><span class="tool-icon">'+ic(icon,19,1.8)+'</span><span class="tool-copy"><strong>'+title+'</strong><small>'+desc+'</small></span><span class="tool-arrow">'+ic('chevron-right',16)+'</span></button>';
- mbody.innerHTML=
-  '<div class="acct-profile">'+profileColorHtml()+'<div class="acct-profile-txt"><strong>'+esc(u.username)+'</strong><span>'+(u.role==="admin"?"Administrator":"Member")+(joined?" · Joined "+esc(joined):"")+'</span><span id="account-sync-status" role="status">'+esc(syncText)+'</span></div></div>'+
-  '<h3>Data controls</h3><div class="data-tools-list">'+
-   row("account-download-chats","download","Download chats","Save a ZIP backup of chats, groups and settings.")+
-   row("account-manage-data","notebook-text","Manage your data","Import chats or delete the data on this device.")+
-  '</div>'+
-  '<h3>Security</h3><div class="data-tools-list">'+
-   row("change-password-open","lock","Change password","Use a new password from now on.")+
-   row("signout-everywhere","log-in","Sign out everywhere","End every session for this account and clear this browser’s cache.")+
-  '</div>'+
-  '<h3>Danger zone</h3><div class="data-tools-list">'+
-   row("delete-account-open","trash-2","Delete account","Permanently delete this account and its chats.",true)+
-  '</div>'+
-  '<p class="sm" id="s-msg" role="status">'+esc(smsg)+'</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div>'+
-  '<p class="support-entry"><button type="button" class="link-action" id="support-open">Support Pins</button></p>';
- $("support-open").onclick=renderSupportView;
- $("account-download-chats").onclick=renderExportInfo;
- $("account-manage-data").onclick=renderDataManagement;
- $("change-password-open").onclick=()=>renderPasswordChange(false);
- wireProfileColors();
- $("signout-everywhere").onclick=performSignoutEverywhere;
- $("delete-account-open").onclick=renderDeleteAccountConfirm;
- $("account-back").onclick=renderSettings;
- $("signout-current").onclick=performSignoutCurrent;
+ mbody.innerHTML=`<p class="acct-who"><strong>${esc(u.username)}</strong>${u.role==="admin"?" · Administrator":""}</p><p class="sm">Chats sync when you make changes and when you return. One account works on many browsers.</p><p class="sm" id="account-sync-status" role="status">${accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically."}</p>
+  ${profileColorHtml()}
+  <div class="data-tools-list"><button class="data-tool" id="change-password-open" type="button"><span class="tool-icon">${ic('lock',19,1.8)}</span><span class="tool-copy"><strong>Change password</strong><small>Use a new password from now on.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool" id="signout-everywhere" type="button"><span class="tool-icon">${ic('log-in',19,1.8)}</span><span class="tool-copy"><strong>Sign out everywhere</strong><small>End every session for this account and clear this browser’s cache.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool danger" id="delete-account-open" type="button"><span class="tool-icon">${ic('trash-2',19,1.8)}</span><span class="tool-copy"><strong>Delete account</strong><small>Permanently delete this account and its chats.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button></div>
+  <p class="sm" id="s-msg" role="status">${esc(smsg)}</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div><p class="support-entry"><button type="button" class="link-action" id="support-open">Support Pins</button></p>`;
+ $("support-open").onclick=renderSupportView;$("change-password-open").onclick=()=>renderPasswordChange(false);wireProfileColors();$("signout-everywhere").onclick=performSignoutEverywhere;$("delete-account-open").onclick=renderDeleteAccountConfirm;$("account-back").onclick=renderSettings;$("signout-current").onclick=performSignoutCurrent;
 }
 function updateAccountSyncStatus(custom){const el=$("account-sync-status");if(el)el.textContent=custom||(accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically.")}
 function renderRequiredPasswordChange(){renderPasswordChange(true)}
@@ -4125,17 +4106,25 @@ function paintAccountList(){
 }
 function acctMoreHtml(a){const other=isOtherAdminRow(a);return '<button type="button" class="acct-more" aria-haspopup="menu" aria-expanded="false" aria-label="Account options for '+escapeAttr(a.username)+'" title="'+(other?"Only this admin can change this account":"Account options")+'"'+(other?' disabled':'')+'>'+ic(DOTS,18)+'</button>'}
 const ACCT_ICONS={support:'shield',warn:'triangle-alert',history:'clock',disable_browser:'monitor-x',edit_browser_reason:'monitor',enable_browser:'monitor-check',flag:'flag',disable:'ban',enable:'circle-check',edit_reason:PEN,reset_password:'key-round',force_signout:'log-out',promote:'shield-plus',demote:'shield-minus',delete:TRASH};
-function accountMenuHtml(a){
- const id=escapeAttr(a.id),item=(action,label,extra,cls)=>'<button type="button" role="menuitem" class="'+(cls||"")+'" data-account-action="'+action+'" data-target-id="'+id+'"'+(extra||"")+'>'+ic(ACCT_ICONS[action]||"",16)+'<span>'+esc(label)+'</span></button>';
+function accountActionItems(a){
  const self=!!(accountSession&&accountSession.user&&a.username===accountSession.user.username);
  const selfOff=' disabled title="Not available on your own admin account"';
- let h=item("warn","Warn account",self?selfOff:"")+item("history","Account history")+item("support","Support access",self?selfOff:"")+item("flag","Flag account");
- h+=a.status==="active"?item("disable","Disable account",self?selfOff:""):item("enable","Enable account");
- if(a.status==="disabled")h+=item("edit_reason","Edit reason");
- h+=item("reset_password","Reset password",self?selfOff:"")+item("force_signout","Sign out everywhere",self?selfOff:"");
- h+=a.role==="admin"?item("demote","Remove admin",(a.isBootstrap||self)?(self?selfOff:" disabled"):""):item("promote","Make admin");
- h+=item("delete","Delete",(a.isBootstrap||self)?(self?selfOff:" disabled"):"","danger");
- return h;
+ const list=[["warn","Warn account",self?selfOff:""],["flag","Flag account"]];
+ list.push(a.status==="active"?["disable","Disable account",self?selfOff:""]:["enable","Enable account"]);
+ if(a.status==="disabled")list.push(["edit_reason","Edit reason"]);
+ list.push(["reset_password","Reset password",self?selfOff:""],["force_signout","Sign out everywhere",self?selfOff:""]);
+ list.push(a.role==="admin"?["demote","Remove admin",(a.isBootstrap||self)?(self?selfOff:" disabled"):""]:["promote","Make admin"]);
+ list.push(["delete","Delete",(a.isBootstrap||self)?(self?selfOff:" disabled"):"","danger"]);
+ return list;
+}
+function accountMenuHtml(a){
+ const id=escapeAttr(a.id);
+ const item=(action,label,extra,cls)=>'<button type="button" role="menuitem" class="'+(cls||"")+'" data-account-action="'+action+'" data-target-id="'+id+'"'+(extra||"")+'>'+ic(ACCT_ICONS[action]||"",16)+'<span>'+esc(label)+'</span></button>';
+ return item("history","Account details")+accountActionItems(a).map(x=>item(x[0],x[1],x[2],x[3])).join("");
+}
+function accountActionsHtml(a){
+ const id=escapeAttr(a.id);
+ return accountActionItems(a).map(x=>'<button type="button" class="pbtn acct-act'+(x[3]?' '+x[3]:'')+'" data-account-action="'+x[0]+'" data-target-id="'+id+'"'+(x[2]||"")+'>'+ic(ACCT_ICONS[x[0]]||"",15)+'<span>'+esc(x[1])+'</span></button>').join("");
 }
 let acctMenuId=null;
 function closeAcctMenu(){const m=$("acctmenu");if(acctMenuId===null&&(!m||m.hidden))return;acctMenuId=null;if(m)hideEl(m);document.querySelectorAll(".acct-more").forEach(b=>b.setAttribute("aria-expanded","false"))}
@@ -4439,9 +4428,18 @@ function renderAccountHistory(r){
  body.innerHTML=section("Warnings",warnings)+section("Flags",flags)+section("Activity",events);
 }
 async function openAccountHistory(targetId){
- currentSettingsView="admin-history";
- mbody.innerHTML='<div class="data-toolbar"><button type="button" class="pbtn" id="hist-back">Back to accounts</button></div><div id="hist-body"><p class="sm">Loading…</p></div>';
+ currentSettingsView="admin-history";$("modal-title").textContent="Account details";
+ const a=((adminData&&adminData.accounts)||[]).find(x=>x.id===targetId);
+ if(!a){renderAdminPanel("accounts");return}
+ mbody.innerHTML='<div class="data-toolbar"><button type="button" class="pbtn" id="hist-back">Back to accounts</button></div><h3>Account details</h3>'+
+  accountDetailsHeadHtml(a)+
+  '<h3>Data controls</h3>'+supportControlsHtml()+
+  '<h3>Account actions</h3>'+(isOtherAdminRow(a)?'<p class="sm acct-lock">Only this admin can change this account.</p>':'')+
+  '<div class="acct-actions">'+accountActionsHtml(a)+'</div>'+
+  '<h3>History</h3><div id="hist-body"><p class="sm">Loading…</p></div>';
  $("hist-back").onclick=()=>renderAdminPanel("accounts");
+ wireSupportControls(targetId);
+ mbody.querySelectorAll("[data-account-action]").forEach(b=>b.onclick=()=>{if(!b.disabled)runAdminAccountAction(b.dataset.accountAction,b.dataset.targetId)});
  $("hist-body").onclick=async e=>{
   const b=e.target.closest(".hist-del");if(!b||b.disabled)return;
   const label=b.textContent,row=b.closest(".hist-item"),isWarning=b.dataset.kind==="warning";
@@ -4463,13 +4461,12 @@ async function openAccountHistory(targetId){
  try{r=await post({action:"admin_account_history",accountId:targetId})}catch(e){r=null}
  if(currentSettingsView!=="admin-history"||!$("hist-body"))return;
  if(!r||!r.ok){$("hist-body").innerHTML='<p class="sm">'+esc((r&&r.message)||"Couldn't load this account's history. Check your connection and try again.")+'</p>';return}
- $("modal-title").textContent="History for "+r.username;
  renderAccountHistory(r);
 }
 async function runAdminAccountAction(action,targetId){
  if(action==="warn")return runWarnAccount(targetId);
  if(action==="history")return openAccountHistory(targetId);
- if(action==="support")return renderAdminSupport_(targetId);
+ if(action==="support")return openAccountHistory(targetId);
  if(action==="disable"||action==="edit_reason")return runDisableAction(action,targetId);
  if(action==="disable_browser"||action==="edit_browser_reason")return runBrowserAction(action,targetId);
  if(action==="flag")return runFlagAccount(targetId);
