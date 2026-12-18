@@ -3464,22 +3464,28 @@ async function downloadAccountExport_(exportId,token){
  if(!r||!r.ok||!r.export)throw new Error("export_failed");
  downloadJsonFile_(r.fileName,Object.assign({},r.export,{settings:exportSettings()}));
 }
-// Shared by Settings and the disabled-account screen. Shows the pin once, with a copy button.
+// Shared by Settings and the disabled-account screen. Shows a new pin once, with a copy button.
 async function paintSupportSection_(host,token,shown,notice){
  if(!host)return;
  const say=t=>{const el=host.querySelector("[data-sup-msg]");if(el)el.textContent=t||""};
  let st;
  try{st=await post({action:"support_pin_status",sessionToken:token})}
- catch(e){host.innerHTML='<p class="sm" role="status">Couldn\'t load support options. Check your connection and try again.</p>';return}
+ catch(e){host.innerHTML='<p class="sup-msg" role="status">Couldn\'t load support options. Check your connection and try again.</p>';return}
  const sup=st.support,full=st.full,ex=st.pendingExport;
- const pinBlock=shown?'<div class="support-pin"><span>'+esc(shown.label)+' <strong data-sup-pin>'+esc(shown.pin)+'</strong> expires '+esc(adminDate(shown.expiresAt))+'</span><button type="button" class="link-action" data-sup-copy>Copy</button><small>Copy it now. It won\'t be shown again.</small></div>':"";
- host.innerHTML=pinBlock+
-  '<div class="support-block"><strong>Support pin</strong><p class="sm">Lets WHWai support see limited account details, such as your username, dates and counts. Support cannot see your chats with this pin.</p>'+
-  (sup?'<p class="sm">Active until '+esc(adminDate(sup.expiresAt))+'. Creating a new pin ends this one and any full data pin.</p><div class="data-toolbar"><button type="button" class="pbtn" data-sup-create="support">Create new pin</button><button type="button" class="pbtn danger" data-sup-revoke="support">Revoke</button></div>':'<p class="sm">No support pin is active.</p><div class="data-toolbar"><button type="button" class="pbtn" data-sup-create="support">Create support pin</button></div>')+'</div>'+
-  '<div class="support-block"><strong>Full data pin</strong><p class="sm">Lets support download all of your account data, including your chats. It needs an active support pin and lasts 6 hours.</p>'+
-  (full?'<p class="sm">Active until '+esc(adminDate(full.expiresAt))+'.</p><div class="data-toolbar"><button type="button" class="pbtn danger" data-sup-revoke="full">Revoke</button></div>':sup?'<div class="data-toolbar"><button type="button" class="pbtn" data-sup-create="full">Create full data pin</button></div>':'<p class="sm">Create a support pin first.</p>')+'</div>'+
-  '<div class="support-block"><strong>Your data export</strong>'+(ex?'<p class="sm">A copy of your data is ready. It is available until '+esc(adminDate(ex.expiresAt))+'.</p><div class="data-toolbar"><button type="button" class="pbtn" data-sup-export="'+escapeAttr(ex.id)+'">Download my data</button></div>':'<p class="sm">When support sends you a copy of your data, it appears here to download.</p>')+'</div>'+
-  '<p class="sm" data-sup-msg role="status">'+esc(notice||"")+'</p>';
+ const first=!host.dataset.painted;host.dataset.painted="1";host.classList.toggle("quiet",!first);
+ const chip=(on,label)=>'<span class="sup-chip'+(on?' on':'')+'">'+label+'</span>';
+ const grouped=p=>String(p).slice(0,4)+' '+String(p).slice(4);
+ const reveal=shown?'<div class="sup-reveal"><div class="sup-reveal-top"><span>'+esc(shown.label)+'</span><span>Expires '+esc(adminDate(shown.expiresAt))+'</span></div><div class="sup-code"><code data-sup-pin>'+esc(grouped(shown.pin))+'</code><button type="button" class="pbtn sup-copy" data-sup-copy>Copy</button></div><p class="sup-hint">Copy it now. It won\'t be shown again.</p></div>':"";
+ host.innerHTML=
+  '<div class="sup-head"><span class="sup-mark">'+ic('shield',18,1.8)+'</span><div><strong>Support Pins</strong><p>Let WHWai support help with your account. Pins expire on their own, and you can revoke them at any time.</p></div></div>'+
+  reveal+
+  '<div class="sup-card" style="--i:0"><div class="sup-card-top"><div><strong>Support pin</strong><p>Lets support see limited account details, like your username, dates and counts. Support cannot see your chats with this pin.</p></div>'+chip(!!sup,sup?"Active":"Off")+'</div>'+
+  (sup?'<p class="sup-meta">Expires '+esc(adminDate(sup.expiresAt))+'. A new pin ends this one and any full data pin.</p><div class="sup-actions"><button type="button" class="pbtn" data-sup-create="support">Create new pin</button><button type="button" class="pbtn danger" data-sup-revoke="support">Revoke</button></div>':'<div class="sup-actions"><button type="button" class="pbtn" data-sup-create="support">Create support pin</button></div>')+'</div>'+
+  '<div class="sup-card'+(sup?'':' locked')+'" style="--i:1"><div class="sup-card-top"><div><strong>Full data pin</strong><p>Lets support download all of your account data, including chats. Needs an active support pin and lasts 6 hours.</p></div>'+chip(!!full,full?"Active":"Off")+'</div>'+
+  (full?'<p class="sup-meta">Expires '+esc(adminDate(full.expiresAt))+'.</p><div class="sup-actions"><button type="button" class="pbtn danger" data-sup-revoke="full">Revoke</button></div>':sup?'<div class="sup-actions"><button type="button" class="pbtn" data-sup-create="full">Create full data pin</button></div>':'<p class="sup-meta">Create a support pin first.</p>')+'</div>'+
+  '<div class="sup-card" style="--i:2"><div class="sup-card-top"><div><strong>Your data export</strong><p>'+(ex?'A copy of your data is ready. It stays available until '+esc(adminDate(ex.expiresAt))+'.':'When support sends you a copy of your data, it appears here to download.')+'</p></div>'+chip(!!ex,ex?"Ready":"None")+'</div>'+
+  (ex?'<div class="sup-actions"><button type="button" class="pbtn" data-sup-export="'+escapeAttr(ex.id)+'">Download my data</button></div>':'')+'</div>'+
+  '<p class="sup-msg" data-sup-msg role="status">'+esc(notice||"")+'</p>';
  host.querySelectorAll("[data-sup-create]").forEach(b=>b.onclick=async()=>{
   const kind=b.dataset.supCreate;b.disabled=true;
   try{const r=await post({action:kind==="full"?"full_pin_create":"support_pin_create",sessionToken:token});await paintSupportSection_(host,token,{label:kind==="full"?"Full data pin created.":"Support pin created.",pin:r.pin,expiresAt:r.expiresAt},"")}
@@ -3496,7 +3502,7 @@ async function paintSupportSection_(host,token,shown,notice){
   catch(e){b.disabled=false;say(supportErrorText_(e))}
  });
  const cp=host.querySelector("[data-sup-copy]");
- if(cp)cp.onclick=async()=>{const ok=await copyText_(shown.pin);say(ok?"Copied.":"Couldn't copy. Select the pin and copy it manually.")};
+ if(cp)cp.onclick=async()=>{const ok=await copyText_(shown.pin);if(ok){cp.textContent="Copied";cp.classList.remove("done");void cp.offsetWidth;cp.classList.add("done");say("")}else say("Couldn't copy. Select the pin and copy it manually.")};
 }
 function renderSupportView(){
  currentSettingsView="support";$("modal-title").textContent="Support Pins";
@@ -3568,8 +3574,8 @@ function renderAccount(){
  const u=accountSession.user;
  mbody.innerHTML=`<p class="acct-who"><strong>${esc(u.username)}</strong>${u.role==="admin"?" · Administrator":""}</p><p class="sm">Chats sync when you make changes and when you return. One account works on many browsers.</p><p class="sm" id="account-sync-status" role="status">${accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically."}</p>
   ${profileColorHtml()}
-  <p class="support-entry"><button type="button" class="link-action" id="support-open">Support Pins</button></p><div class="data-tools-list"><button class="data-tool" id="change-password-open" type="button"><span class="tool-icon">${ic('lock',19,1.8)}</span><span class="tool-copy"><strong>Change password</strong><small>Use a new password from now on.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool" id="signout-everywhere" type="button"><span class="tool-icon">${ic('log-in',19,1.8)}</span><span class="tool-copy"><strong>Sign out everywhere</strong><small>End every session for this account and clear this browser’s cache.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool danger" id="delete-account-open" type="button"><span class="tool-icon">${ic('trash-2',19,1.8)}</span><span class="tool-copy"><strong>Delete account</strong><small>Permanently delete this account and its chats.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button></div>
-  <p class="sm" id="s-msg" role="status">${esc(smsg)}</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div>`;
+  <div class="data-tools-list"><button class="data-tool" id="change-password-open" type="button"><span class="tool-icon">${ic('lock',19,1.8)}</span><span class="tool-copy"><strong>Change password</strong><small>Use a new password from now on.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool" id="signout-everywhere" type="button"><span class="tool-icon">${ic('log-in',19,1.8)}</span><span class="tool-copy"><strong>Sign out everywhere</strong><small>End every session for this account and clear this browser’s cache.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button><button class="data-tool danger" id="delete-account-open" type="button"><span class="tool-icon">${ic('trash-2',19,1.8)}</span><span class="tool-copy"><strong>Delete account</strong><small>Permanently delete this account and its chats.</small></span><span class="tool-arrow">${ic('chevron-right',16)}</span></button></div>
+  <p class="sm" id="s-msg" role="status">${esc(smsg)}</p><div class="data-toolbar"><button class="pbtn" id="account-back">Back to Settings</button><button class="pbtn" id="signout-current">Sign out</button></div><p class="support-entry"><button type="button" class="link-action" id="support-open">Support Pins</button></p>`;
  $("support-open").onclick=renderSupportView;$("change-password-open").onclick=()=>renderPasswordChange(false);wireProfileColors();$("signout-everywhere").onclick=performSignoutEverywhere;$("delete-account-open").onclick=renderDeleteAccountConfirm;$("account-back").onclick=renderSettings;$("signout-current").onclick=performSignoutCurrent;
 }
 function updateAccountSyncStatus(custom){const el=$("account-sync-status");if(el)el.textContent=custom||(accountSyncing?"Syncing account chats…":accountLastSync?"Last synced "+ago(accountLastSync):"Account chat sync runs automatically.")}
