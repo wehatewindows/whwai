@@ -45,7 +45,11 @@ svg{display:block}
 .cmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:var(--r-pill);padding:9px 14px;cursor:pointer;text-align:left}
 .cmenu-icon{display:grid;place-items:center;flex:none;width:16px;height:16px}
 .cmenu-check{display:grid;place-items:center;margin-left:auto;flex:none}
-@media (hover:hover){.cmenu button:hover{background:#f0f0f0}}.cmenu .danger{color:#b52a2a}
+@media (hover:hover){.cmenu button:hover{background:#f0f0f0}
+#acctmenu .acct-group,#acctmenu .acct-back{justify-content:flex-start}
+#acctmenu .acct-group svg:last-child{margin-left:auto;opacity:.55}
+#acctmenu .acct-back{color:#666}
+#acctmenu .acct-back svg{transform:rotate(180deg)}}.cmenu .danger{color:#b52a2a}
 .cmenu button[hidden]{display:none}.cmenu-gap{display:inline-block;width:16px;flex:none}.cmenu-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grp-tile{--gc:#4A7FE0;position:relative;margin:2px 4px;padding:4px;border-radius:19px;background:#fff;border:1px solid color-mix(in srgb,var(--gc) 28%,transparent)}
 .grp-tile.is-closed{padding-bottom:4px}.grp-tile+.row{margin-top:2px}.grp-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--dur-slow) var(--ease-out)}.grp-tile.is-closed .grp-body{grid-template-rows:0fr}

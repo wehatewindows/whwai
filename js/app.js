@@ -3638,24 +3638,55 @@ const accountsWorking=new Set();
 function patchAccountRow(id,change){const row=(adminData&&adminData.accounts||[]).find(a=>a.id===id);if(!row||!change)return null;const prev={};Object.keys(change).forEach(k=>{prev[k]=row[k]});Object.assign(row,change);return ()=>{Object.assign(row,prev)}}
 // Runs one admin account action in the background: the row shows a spinner and the new status right away,
 // the server result replaces the optimistic values, and a failure rolls the row back.
+// Shared save helpers. The change shows right away; the server's reply confirms it, and a failure puts the last saved values back.
+let adminSettingsSeq=0;
+function applySiteSettings(s){
+ if(!s)return;
+ if("signupMode" in s)siteSignupMode=s.signupMode||"code";
+ if("siteNotice" in s)siteNoticeText=s.siteNotice||"";
+ if("siteNoticeDismissible" in s)siteNoticeDismissible=!!s.siteNoticeDismissible;
+ if("siteNoticeOnGates" in s)siteNoticeOnGates=s.siteNoticeOnGates!==false;
+ if("aiEnabled" in s)aiDisabled=!s.aiEnabled;
+ if("accessCodeRequired" in s)accessRequired=!!s.accessCodeRequired;
+ if("stimulationDisabled" in s){siteStimDisabled=!!s.stimulationDisabled;if(siteStimDisabled&&stimOn)setStimulation(false)}
+ if("schoolOverrideActive" in s)siteSchoolOverride=!!s.schoolOverrideActive;
+ updateSchoolLock();renderSiteNotice();
+ if(s.whatsNew)applyWhatsNewCfg(s.whatsNew);
+}
+function saveAdminSettingsBg(settings,optimistic,doneText){
+ const seq=++adminSettingsSeq;
+ if(adminData)adminData.settings=Object.assign({},adminData.settings,optimistic);
+ applySiteSettings(optimistic);
+ post({action:"admin_update_settings",settings}).then(saved=>{
+  if(!saved||!saved.ok)throw Object.assign(new Error(saved&&saved.error||"failed"),{payload:saved});
+  if(seq!==adminSettingsSeq)return;
+  applySiteSettings(saved.settings);if(adminData)adminData.settings=saved.settings;
+  if(doneText)toast(doneText);
+ }).catch(err=>{
+  if(seq!==adminSettingsSeq)return;
+  toast(err&&err.payload&&err.payload.message||"Those settings didn't save. The last saved values are back.",{retry:()=>saveAdminSettingsBg(settings,optimistic,doneText)});
+  return adminFetch(true).then(d=>{applySiteSettings(d.settings);if(adminData)adminData.settings=d.settings;if(!modal.hidden&&!closingModal&&currentSettingsView==="admin")renderAdminPanel(adminTab)}).catch(()=>{});
+ });
+}
 async function runAccountOp(id,change,send,doneText,opts){
- accountsWorking.add(id);const undo=patchAccountRow(id,change);refreshAdminAccounts();
+ const undo=patchAccountRow(id,change);refreshAdminAccounts();
+ accountsWorking.add(id);
  try{
   const result=await send();
   if(!result||!result.ok)throw Object.assign(new Error(result&&result.error||"failed"),{payload:result});
   if(opts&&opts.flagsChanged)adminFlagsData=null;
-  accountsWorking.delete(id);
-  await adminFetch(true).catch(()=>{});
   if(doneText)toast(doneText);
+  adminFetch(true).then(()=>{if(!modal.hidden&&!closingModal)refreshAdminAccounts()}).catch(()=>{});
   return result;
  }catch(err){
   if(undo)undo();
-  toast(err&&err.payload&&err.payload.message||"Couldn't update that account.",{retry:()=>runAccountOp(id,change,send,doneText,opts)});
+  toast(err&&err.payload&&err.payload.message||"That change didn't save, so it was undone.",{retry:()=>runAccountOp(id,change,send,doneText,opts)});
   return null;
  }finally{
   accountsWorking.delete(id);refreshAdminAccounts();
  }
 }
+
 async function runAccountWork(payload,doneText){
  backToAdminAccounts();
  await runAccountOp(payload.targetId,null,()=>post(payload),doneText,{flagsChanged:true});
@@ -3855,15 +3886,9 @@ function paintAdminSite(box){
 <div class="data-toolbar"><button class="pbtn" id="admin-settings-save" type="submit">Save changes</button></div></form>`;
  $("whatsnew-admin-open").onclick=renderWhatsNewAdmin;$("announcement-admin-open").onclick=renderAnnouncementAdmin;$("admin-ai-enabled").checked=!!v.aiEnabled;$("admin-access-required").checked=!!v.accessCodeRequired;$("admin-signup-mode").value=v.signupMode||"code";$("admin-stim-disabled").checked=!!v.stimulationDisabled;$("admin-school-override").checked=!!v.schoolOverrideActive;
  $("admin-settings-form").onsubmit=async e=>{
-  e.preventDefault();const b=$("admin-settings-save"),error=$("admin-settings-error");error.hidden=true;b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
+  e.preventDefault();
   const wn=(adminData.settings&&adminData.settings.whatsNew)||{};const settings={aiEnabled:$("admin-ai-enabled").checked,accessCodeRequired:$("admin-access-required").checked,signupMode:$("admin-signup-mode").value,siteNotice:(adminData.settings||{}).siteNotice||"",siteNoticeDismissible:!!(adminData.settings||{}).siteNoticeDismissible,siteNoticeOnGates:(adminData.settings||{}).siteNoticeOnGates!==false,stimulationDisabled:$("admin-stim-disabled").checked,schoolOverride:$("admin-school-override").checked,newAccessCode:$("admin-new-access-code").value,whatsNewEnabled:!!wn.enabled,whatsNewVersion:wn.version||"",whatsNewContent:{intro:wn.intro||"",items:wn.items||[]}};
-  try{
-   const saved=await post({action:"admin_update_settings",settings});
-   if(!saved||!saved.ok)throw Object.assign(new Error(saved&&saved.error||"failed"),{payload:saved});
-   siteSignupMode=saved.settings.signupMode||"code";siteNoticeText=saved.settings.siteNotice||"";siteNoticeDismissible=!!saved.settings.siteNoticeDismissible;siteNoticeOnGates=saved.settings.siteNoticeOnGates!==false;aiDisabled=!saved.settings.aiEnabled;accessRequired=!!saved.settings.accessCodeRequired;siteStimDisabled=!!saved.settings.stimulationDisabled;siteSchoolOverride=!!saved.settings.schoolOverrideActive;updateSchoolLock();if(siteStimDisabled&&stimOn)setStimulation(false);renderSiteNotice();
-   if(saved.settings&&saved.settings.whatsNew)applyWhatsNewCfg(saved.settings.whatsNew);if(adminData)adminData.settings=saved.settings;toast("Site settings saved.");
-   const current=$("admin-content");if(current&&adminTab==="site"&&currentSettingsView==="admin"&&adminData)paintAdminSite(current);
-  }catch(err){const el=$("admin-settings-error"),cb=$("admin-settings-save");if(el){el.textContent=err&&err.payload&&err.payload.message||"Couldn't save settings.";el.hidden=false}if(cb){cb.disabled=false;cb.textContent="Save changes"}}
+  saveAdminSettingsBg(settings,{signupMode:settings.signupMode,aiEnabled:settings.aiEnabled,accessCodeRequired:settings.accessCodeRequired,stimulationDisabled:settings.stimulationDisabled},"Site settings saved.");
  };
 }
 function renderAnnouncementAdmin(){
@@ -3876,15 +3901,9 @@ function renderAnnouncementAdmin(){
  $("admin-notice-gates").checked=cur.siteNoticeOnGates!==false;
  $("ann-back").onclick=()=>renderAdminPanel("site");
  $("announcement-admin-form").onsubmit=async e=>{
-  e.preventDefault();const b=$("ann-save"),error=$("ann-error");error.hidden=true;b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
+  e.preventDefault();
   const settings={siteNotice:$("admin-site-notice").value,siteNoticeDismissible:$("admin-notice-dismissible").checked,siteNoticeOnGates:$("admin-notice-gates").checked};
-  try{
-   const saved=await post({action:"admin_update_settings",settings});
-   if(!saved||!saved.ok)throw Object.assign(new Error(saved&&saved.error||"failed"),{payload:saved});
-   siteNoticeText=saved.settings.siteNotice||"";siteNoticeDismissible=!!saved.settings.siteNoticeDismissible;siteNoticeOnGates=saved.settings.siteNoticeOnGates!==false;renderSiteNotice();
-   if(adminData)adminData.settings=saved.settings;toast("Announcement saved.");
-   renderAdminPanel("site");
-  }catch(err){const el=$("ann-error");if(el){el.textContent=err&&err.payload&&err.payload.message||"Couldn't save the announcement.";el.hidden=false}b.disabled=false;b.textContent="Save changes"}
+  saveAdminSettingsBg(settings,settings,"Announcement saved.");
  };
 }
 function renderWhatsNewAdmin(){
@@ -3945,16 +3964,11 @@ function renderWhatsNewAdmin(){
  };
  $("wna-back").onclick=()=>renderAdminPanel("site");
  form.onsubmit=async e=>{
-  e.preventDefault();const b=$("wna-save"),error=$("wna-error");error.hidden=true;b.disabled=true;b.innerHTML='<span class="sync-spinner" aria-hidden="true"></span>Saving…';
+  e.preventDefault();
   const site=(adminData&&adminData.settings)||{};
   const saveItems=items.filter(it=>it.t.trim()||it.d.trim()).map(it=>({i:it.i,k:it.k,t:it.t.trim(),d:it.d.trim()}));
   const settings={aiEnabled:!!site.aiEnabled,accessCodeRequired:!!site.accessCodeRequired,signupMode:site.signupMode||"code",siteNotice:site.siteNotice||"",siteNoticeDismissible:!!site.siteNoticeDismissible,siteNoticeOnGates:site.siteNoticeOnGates!==false,newAccessCode:"",whatsNewEnabled:$("wna-enabled").checked,whatsNewVersion:$("wna-version").value.trim(),whatsNewContent:{intro:$("wna-intro").value.trim(),items:saveItems}};
-  try{
-   const saved=await post({action:"admin_update_settings",settings});
-   if(!saved||!saved.ok)throw Object.assign(new Error(saved&&saved.error||"failed"),{payload:saved});
-   if(saved.settings&&saved.settings.whatsNew)applyWhatsNewCfg(saved.settings.whatsNew);if(adminData)adminData.settings=saved.settings;
-   toast("What's new saved.");renderAdminPanel("site");
-  }catch(err){error.textContent=err&&err.payload&&err.payload.message||"Couldn't save What's new.";error.hidden=false;b.disabled=false;b.textContent="Save changes"}
+  saveAdminSettingsBg(settings,{},"What's new saved.");
  };
 }
 function paintAdminAccounts(box){
@@ -3993,8 +4007,7 @@ function paintAccountList(){
  const byFilter=all.filter(accountMatchesFilter),list=q?byFilter.filter(a=>String(a.username).toLowerCase().indexOf(q)!==-1):byFilter;
  if(!list.length){target.innerHTML='<p class="sm">No accounts match these filters.</p>';return}
  target.innerHTML=list.map(a=>`<article class="admin-account"><div class="admin-account-head"><span class="admin-account-id"><span class="admin-avatar" style="background:${escapeAttr(a.profileColor||"#3f6ce0")}" aria-hidden="true">${esc(String(a.username||"?").charAt(0).toUpperCase())}</span><strong>${esc(a.username)}</strong></span><div class="account-head-end"><span class="account-role">${esc(a.role)} · ${esc(accountStatusText(a))}</span>${acctMoreHtml(a)}</div></div><dl class="acct-facts"><div><dt>Created</dt><dd>${adminDayText(a.createdAt)}</dd></div><div><dt>Last sign-in</dt><dd>${adminDayText(a.lastLoginAt)}</dd></div><div><dt>Chats</dt><dd>${Number(a.chatCount)||0}</dd></div></dl>${a.status==="disabled"?adminReasonHtml(a.disabledInfo||{text:a.disabledReason||""}):""}${a.status==="disabled"&&a.dataMode&&a.dataMode!=="keep"?`<div class="admin-account-meta">Chats: ${esc({download:"user can download the chats",download_delete:"user can download, then the chats are deleted",delete:"deleted"}[a.dataMode]||a.dataMode)}</div>`:""}${browserLineHtml(a)}${flagsLineHtml(a)}</article>`).join("")+(adminData.truncated?'<p class="sm">Showing the first 500. Narrow your search.</p>':"");
- [...target.querySelectorAll("article.admin-account")].forEach((el,i)=>{if(list[i]&&accountsWorking.has(list[i].id)){el.classList.add("is-working");const end=el.querySelector(".account-head-end");if(end)end.insertAdjacentHTML("afterbegin",'<span class="sync-spinner row-spin" aria-label="Applying" role="status"></span>')}});
- target.querySelectorAll("[data-account-action]").forEach(button=>button.onclick=()=>runAdminAccountAction(button.dataset.accountAction,button.dataset.targetId));
+  target.querySelectorAll("[data-account-action]").forEach(button=>button.onclick=()=>runAdminAccountAction(button.dataset.accountAction,button.dataset.targetId));
  target.querySelectorAll("[data-flag-clear]").forEach(b=>b.onclick=()=>resolveFlag(b));
  target.querySelectorAll(".acct-more").forEach((b,i)=>b.onclick=e=>{e.stopPropagation();openAcctMenu(list[i],b)});
  [...target.querySelectorAll("article.admin-account")].forEach((el,i)=>{if(list[i]&&isOtherAdminRow(list[i]))el.insertAdjacentHTML("beforeend",'<p class="sm acct-lock">Only this admin can change this account.</p>')});
@@ -4012,32 +4025,39 @@ function accountActionItems(a){
  list.push(["delete","Delete",(a.isBootstrap||self)?(self?selfOff:" disabled"):"","danger"]);
  return list;
 }
-function accountMenuHtml(a){
+const ACCT_GROUPS={moderation:{label:"Moderation",icon:"triangle-alert",actions:["warn","flag","disable","enable","edit_reason"]},access:{label:"Access",icon:"key-round",actions:["reset_password","force_signout","promote","demote"]}};
+function accountMenuHtml(a,group){
  const id=escapeAttr(a.id);
  const item=(action,label,extra,cls)=>'<button type="button" role="menuitem" class="'+(cls||"")+'" data-account-action="'+action+'" data-target-id="'+id+'"'+(extra||"")+'>'+ic(ACCT_ICONS[action]||"",16)+'<span>'+esc(label)+'</span></button>';
- return item("history","Account details")+accountActionItems(a).map(x=>item(x[0],x[1],x[2],x[3])).join("");
+ const all=accountActionItems(a);
+ if(group&&ACCT_GROUPS[group]){
+  return '<button type="button" role="menuitem" class="acct-back" data-acct-back="1">'+ic("chevron-right",16)+'<span>Back</span></button>'+all.filter(x=>ACCT_GROUPS[group].actions.indexOf(x[0])!==-1).map(x=>item(x[0],x[1],x[2],x[3])).join("");
+ }
+ const groupBtn=key=>{const g=ACCT_GROUPS[key];return '<button type="button" role="menuitem" class="acct-group" aria-haspopup="menu" data-acct-group="'+key+'">'+ic(g.icon,16)+'<span>'+esc(g.label)+'</span>'+ic("chevron-right",16)+'</button>'};
+ return item("history","Account details")+groupBtn("moderation")+groupBtn("access")+all.filter(x=>x[0]==="delete").map(x=>item(x[0],x[1],x[2],x[3])).join("");
 }
+
 function accountActionsHtml(a){
  const id=escapeAttr(a.id);
  return accountActionItems(a).map(x=>'<button type="button" class="pbtn acct-act'+(x[3]?' '+x[3]:'')+'" data-account-action="'+x[0]+'" data-target-id="'+id+'"'+(x[2]||"")+'>'+ic(ACCT_ICONS[x[0]]||"",15)+'<span>'+esc(x[1])+'</span></button>').join("");
 }
-let acctMenuId=null;
-function closeAcctMenu(){const m=$("acctmenu");if(acctMenuId===null&&(!m||m.hidden))return;acctMenuId=null;if(m)hideEl(m);document.querySelectorAll(".acct-more").forEach(b=>b.setAttribute("aria-expanded","false"))}
+let acctMenuId=null,acctMenuBtn=null;
+function closeAcctMenu(){const m=$("acctmenu");if(acctMenuId===null&&(!m||m.hidden))return;acctMenuId=null;acctMenuBtn=null;if(m)hideEl(m);document.querySelectorAll(".acct-more").forEach(b=>b.setAttribute("aria-expanded","false"))}
 function openAcctMenu(a,btn){
  if(!a||!btn)return;
  let m=$("acctmenu");
  if(!m){m=document.createElement("div");m.id="acctmenu";m.className="cmenu";m.hidden=true;m.setAttribute("role","menu");document.body.appendChild(m);
-  m.addEventListener("click",e=>{const b=e.target.closest("[data-account-action]");if(!b||b.disabled)return;closeAcctMenu();runAdminAccountAction(b.dataset.accountAction,b.dataset.targetId)})}
+  m.addEventListener("click",e=>{const nav=e.target.closest("[data-acct-group],[data-acct-back]");if(nav){e.stopPropagation();const a=(adminData&&adminData.accounts||[]).find(x=>x.id===acctMenuId);if(a&&acctMenuBtn)paintAcctMenu(a,acctMenuBtn,nav.dataset.acctGroup||"");return}const b=e.target.closest("[data-account-action]");if(!b||b.disabled)return;closeAcctMenu();runAdminAccountAction(b.dataset.accountAction,b.dataset.targetId)})}
  if(acctMenuId===a.id){closeAcctMenu();return}
  closeMenu();
- m.innerHTML=accountMenuHtml(a);
- acctMenuId=a.id;
+ m.innerHTML=accountMenuHtml(a,"");
+ acctMenuId=a.id;acctMenuBtn=btn;
  showEl(m);
- const r=btn.getBoundingClientRect(),w=m.offsetWidth,hh=m.offsetHeight;
- m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+"px";
- m.style.top=(r.bottom+4+hh>innerHeight?Math.max(8,r.top-hh-4):r.bottom+4)+"px";
+ positionAcctMenu(m,btn);
  btn.setAttribute("aria-expanded","true");
 }
+function paintAcctMenu(a,btn,group){const m=$("acctmenu");if(!m||!a)return;m.innerHTML=accountMenuHtml(a,group);positionAcctMenu(m,btn)}
+function positionAcctMenu(m,btn){const r=btn.getBoundingClientRect(),w=m.offsetWidth,hh=m.offsetHeight;m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+"px";m.style.top=(r.bottom+4+hh>innerHeight?Math.max(8,r.top-hh-4):r.bottom+4)+"px"}
 document.addEventListener("click",e=>{if(acctMenuId!==null&&!e.target.closest("#acctmenu,.acct-more"))closeAcctMenu()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&acctMenuId!==null){closeAcctMenu();e.stopPropagation()}},true);
 window.addEventListener("scroll",()=>{if(acctMenuId!==null)closeAcctMenu()},{capture:true,passive:true});
@@ -4304,9 +4324,10 @@ async function runWarnAccount(targetId){
  if(modal.hidden||currentSettingsView!=="app-confirm")return;
  const payload=warnReasonOf_();
  backToAdminAccounts();
- const r=await post(Object.assign({action:"admin_warn_account",accountId:targetId},payload));
- if(r&&r.ok){await adminFetch(true).catch(()=>{});if(!modal.hidden&&!closingModal)renderAdminPanel("accounts")}
- toast(r&&r.ok?"Warning sent.":((r&&r.message)||"Couldn't send the warning."));
+ post(Object.assign({action:"admin_warn_account",accountId:targetId},payload)).then(r=>{
+  if(r&&r.ok){toast("Warning sent.");adminFetch(true).then(()=>{if(!modal.hidden&&!closingModal)renderAdminPanel("accounts")}).catch(()=>{});return}
+  toast((r&&r.message)||"That warning didn't send. Try again.");
+ }).catch(()=>toast("That warning didn't send. Try again."));
 }
 
 /* Admin: account history, shown as a settings sub-view like Create account and the audit log. Deleting asks for a second click. */
